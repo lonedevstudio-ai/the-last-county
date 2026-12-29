@@ -34,7 +34,7 @@ export class Wristwatch {
     if (this.panel) this.panel.classList.toggle('hidden', !on);
   }
 
-  update(survival, infection, injuries) {
+  update(survival, infection, injuries, clock = '') {
     if (!this.visible) return;
     const ctx = this.canvas.getContext('2d');
     ctx.fillStyle = '#12140f';
@@ -52,7 +52,8 @@ export class Wristwatch {
       `Fatigue  ${pct(survival.fatigue)}`,
       `Infect   ${infection.stage}`,
       `L arm    ${pct(1 - injuries.left.severity)}`,
-      `R arm    ${pct(1 - injuries.right.severity)}`
+      `R arm    ${pct(1 - injuries.right.severity)}`,
+      `Time     ${clock || '--:--'}`
     ];
     rows.forEach((line, i) => ctx.fillText(line, 24, 82 + i * 34));
     this.texture.needsUpdate = true;

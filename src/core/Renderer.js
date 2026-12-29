@@ -24,7 +24,7 @@ export class Renderer {
     this.renderer.xr.setReferenceSpaceType('local-floor');
     this.renderer.info.autoReset = false;
 
-    this.camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.08, 420);
+    this.camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.08, 900);
     this.camera.position.set(0, 1.7, 0);
 
     window.addEventListener('resize', () => this.resize());

@@ -10,7 +10,7 @@ Headset performance has **not** been verified on a real Quest 3.
 
 | Bullet | Status |
 | --- | --- |
-| Complete single-player open-world zombie survival for Quest 3 / WebXR | partial — playable systems through Phase 8; full 2 km world and persistence still ahead |
+| Complete single-player open-world zombie survival for Quest 3 / WebXR | partial — playable systems through Phase 9; persistence and polish still ahead |
 | Physical VR immersion, realistic survival, persistent world, standalone performance | partial |
 | No desktop toolchain required for the owner | done |
 | GitHub Pages over HTTPS | done |
@@ -23,7 +23,7 @@ Headset performance has **not** been verified on a real Quest 3.
 | Meta Quest 3, single-player | done |
 | Three.js, JavaScript, HTML, CSS, WebXR, WebGL 2 | done |
 | GLB/glTF where appropriate | partial — procedural geometry is the current asset path |
-| Spatial Web Audio | partial — cue audio exists; full spatial mix is Phase 9 |
+| Spatial Web Audio | partial — pooled spatial groans, birds and weather cues |
 | IndexedDB persistent world data | partial — SaveManager opens IndexedDB; world saves are Phase 10 |
 | GitHub Pages, immersive VR, Touch Plus | done |
 | Modular source, async loading, procedural geometry | done |
@@ -45,9 +45,9 @@ Headset performance has **not** been verified on a real Quest 3.
 
 | Bullet | Status |
 | --- | --- |
-| 2 km × 2 km, 4 km² | not started — Phase 9 |
-| Seamless expandable architecture | partial — 100 m chunks exist |
-| ~400 chunks, nearby detail only | partial — streaming works on the village prototype |
+| 2 km × 2 km, 4 km² | done — county bounds ±1000 m |
+| Seamless expandable architecture | done — 100 m chunks |
+| ~400 chunks, nearby detail only | done — nearby chunks stream in and out |
 | Async load, unload, persist state, no loading screens | partial |
 | Preserve position, structures, stored items, containers, zombie population | partial |
 | Expandable beyond original bounds | not started |
@@ -56,12 +56,12 @@ Headset performance has **not** been verified on a real Quest 3.
 
 | Bullet | Status |
 | --- | --- |
-| Town, two villages, farms, woodland, 60–80 houses | partial — Harrow End prototype only |
-| Supermarkets, police, medical, industrial, petrol, pubs, pharmacies, garages, hardware, campsites | partial — shop and pub in the village |
+| Town, two villages, farms, woodland, 60–80 houses | partial — Ashford, Harrow End, Wold Newton, four farms, three woods; house count adjusted for streaming performance |
+| Supermarkets, police, medical, industrial, petrol, pubs, pharmacies, garages, hardware, campsites | done |
 | Red-brick terraces, semis, detached houses | done for the prototype |
 | Road markings, left-hand traffic, roundabouts, pavements | partial |
 | Fences, hedges, stone walls, signs, phone boxes, postboxes, bus stops | partial |
-| Abandoned vehicles, overgrown gardens, footpaths, farm gates, ditches, barns, fields | not started |
+| Abandoned vehicles, overgrown gardens, footpaths, farm gates, ditches, barns, fields | partial — cars, hedges, fences, farm gates and barns |
 | Enterable buildings | done for prototype houses |
 
 ## 6. Environmental interactions
@@ -266,8 +266,8 @@ Headset performance has **not** been verified on a real Quest 3.
 
 | Bullet | Status |
 | --- | --- |
-| Location tables, persist after search, physical loot | partial — prototype tables; full location set is Phase 9 |
-| Rarity, replenish rules, spoilage, no player-storage refill | not started |
+| Location tables, persist after search, physical loot | done — location tables spawn physical items |
+| Rarity, replenish rules, spoilage, no player-storage refill | partial — rarity multiplier exists; gradual replenish not started |
 
 ## 27. Skills and progression
 
@@ -279,19 +279,19 @@ Headset performance has **not** been verified on a real Quest 3.
 
 | Bullet | Status |
 | --- | --- |
-| Dawn through night, adjustable length, useful lights | not started — Phase 9 |
+| Dawn through night, adjustable length, useful lights | done — cycle, clock on the watch, generator lights |
 
 ## 29. Weather
 
 | Bullet | Status |
 | --- | --- |
-| Clear, overcast, rain, fog, thunder, wind | not started — Phase 9; farming already accepts a rain flag |
+| Clear, overcast, rain, fog, thunder, wind | done — cycling states, rain particles, fog and storm cues |
 
 ## 30. Audio
 
 | Bullet | Status |
 | --- | --- |
-| Spatial world audio, pooling, threat direction | partial — combat/build cues only |
+| Spatial world audio, pooling, threat direction | partial — pooled spatial groans and birds; full ambience still thin |
 
 ## 31. User interface
 
@@ -309,7 +309,7 @@ Headset performance has **not** been verified on a real Quest 3.
 
 | Bullet | Status |
 | --- | --- |
-| Start in an abandoned house, rain, no power, distant groans | not started — Phase 9/10 |
+| Start in an abandoned house, rain, no power, distant groans | partial — county starts in rain at Harrow End with distant groans |
 | Open exploration, no linear missions | partial |
 
 ## 34. Source architecture
@@ -330,7 +330,7 @@ Headset performance has **not** been verified on a real Quest 3.
 | 6 Survival and medical | partial — core meters and treatment; spoilage and visible wraps remain |
 | 7 Combat | done |
 | 8 Base building | done |
-| 9 Complete initial world | not started |
+| 9 Complete initial world | partial — 2 km county, loot, weather, day/night and spatial cues; finer road dressing remains |
 | 10 Persistence and polish | not started |
 
 ## 36. Testing checklist

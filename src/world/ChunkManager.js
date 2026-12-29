@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { WORLD } from '../config.js';
 import { terrainHeight } from './Noise.js';
-import { chunkKey, worldToChunk, villageBuildings, villageProps } from './VillageLayout.js';
+import { chunkKey, worldToChunk } from './VillageLayout.js';
+import { countyBuildings, countyProps, countyTrees } from './CountyLayout.js';
 import { createBuilding, createProp } from './BuildingFactory.js';
 
 /** 100 m chunk streaming around the player. Distant chunks unload. */
@@ -18,8 +19,9 @@ export class ChunkManager {
     this.enabled = false;
     this.root = new THREE.Group();
     scene.add(this.root);
-    this.village = villageBuildings();
-    this.props = villageProps();
+    this.village = countyBuildings();
+    this.props = countyProps();
+    this.trees = countyTrees();
   }
 
   setEnabled(on) {
@@ -81,13 +83,13 @@ export class ChunkManager {
     ground.position.set(ox, 0, oz);
     group.add(ground);
 
-    if (cx === 0 && cz === 0 || cx === 0 && cz === -1) {
+    if (cx === 0 || cz === 0 || cx === 2 || cz === -2 || cx === -4 || cz === 3) {
       const road = new THREE.Mesh(
-        new THREE.PlaneGeometry(6.2, size),
+        new THREE.PlaneGeometry(cx === 0 || cx === 2 || cx === -4 ? 6.2 : size, cx === 0 || cx === 2 || cx === -4 ? size : 6.2),
         new THREE.MeshLambertMaterial({ color: 0x3a3c38 })
       );
       road.rotation.x = -Math.PI / 2;
-      road.position.set(0, 0.04, oz);
+      road.position.set(cx === 0 || cx === 2 || cx === -4 ? cx * size + size * 0.5 : ox, 0.04, cz === 0 || cz === -2 || cz === 3 ? cz * size + size * 0.5 : oz);
       group.add(road);
     }
 
@@ -109,6 +111,11 @@ export class ChunkManager {
       if (px !== cx || pz !== cz) continue;
       group.add(createProp(prop.type, prop.x, prop.z));
     }
+    for (const tree of this.trees) {
+      const [tx, tz] = worldToChunk(tree.x, tree.z);
+      if (tx !== cx || tz !== cz) continue;
+      group.add(makeTree(tree.x, tree.z, tree.s));
+    }
 
     this.root.add(group);
     this.active.set(key, { key, cx, cz, group, doors: chunkDoors, windows: chunkWindows });
@@ -127,9 +134,35 @@ export class ChunkManager {
     const goneWindows = new Set(chunk.windows || []);
     this.doors = this.doors.filter((door) => !goneDoors.has(door));
     this.windows = this.windows.filter((win) => !goneWindows.has(win));
+    this.containers.containers = this.containers.containers.filter((record) => {
+      let node = record.mesh;
+      while (node) {
+        if (node === chunk.group) return false;
+        node = node.parent;
+      }
+      return true;
+    });
   }
 
   stats() {
-    return { loaded: this.active.size, queued: this.queue.length, doors: this.doors.length };
+    return { loaded: this.active.size, queued: this.queue.length, doors: this.doors.length, buildings: this.village.length };
   }
+}
+
+function makeTree(x, z, scale) {
+  const g = new THREE.Group();
+  const y = terrainHeight(x, z);
+  g.position.set(x, y, z);
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.12 * scale, 0.16 * scale, 1.6 * scale, 6),
+    new THREE.MeshLambertMaterial({ color: 0x4a3a2c })
+  );
+  trunk.position.y = 0.8 * scale;
+  const crown = new THREE.Mesh(
+    new THREE.ConeGeometry(1.1 * scale, 2.4 * scale, 7),
+    new THREE.MeshLambertMaterial({ color: 0x2f3d2a })
+  );
+  crown.position.y = 2.3 * scale;
+  g.add(trunk, crown);
+  return g;
 }

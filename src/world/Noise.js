@@ -20,9 +20,22 @@ export function smoothNoise(x, z) {
   return nx0 + (nx1 - nx0) * sz;
 }
 
+const FLATS = [
+  [0, 0, 90],
+  [-420, 360, 80],
+  [240, -180, 140],
+  [-180, -420, 50],
+  [520, 80, 50],
+  [80, 540, 50],
+  [-560, -80, 50],
+  [480, 420, 70]
+];
+
 export function terrainHeight(x, z) {
-  const village = Math.hypot(x, z + 10);
-  const flatten = Math.max(0, 1 - village / 90);
+  let flatten = 0;
+  for (const [sx, sz, radius] of FLATS) {
+    flatten = Math.max(flatten, Math.max(0, 1 - Math.hypot(x - sx, z - sz) / radius));
+  }
   const hills = (smoothNoise(x * 0.012, z * 0.012) - 0.5) * 4.2
     + (smoothNoise(x * 0.035, z * 0.035) - 0.5) * 1.1;
   return hills * (1 - flatten * 0.92);
