@@ -25,6 +25,7 @@ export const APPEARANCES = [
     hair: [0.12, 0.1, 0.08],
     hairStyle: 'short',
     clothing: 'torn-shirt',
+    stains: [[0.08, 1.15, 0.12, 0.08], [-0.04, 0.95, 0.1, 0.06]],
     timing: { idle: 1.0, walk: 1.0, fast: 1.0, attack: 1.0 }
   },
   {
@@ -47,8 +48,9 @@ export const APPEARANCES = [
     cloth2: [0.28, 0.3, 0.26],
     accent: [0.18, 0.18, 0.16],
     hair: [0.18, 0.12, 0.08],
-    hairStyle: 'beanie',
+    hairStyle: 'hardhat',
     clothing: 'hi-vis',
+    stains: [[0.1, 1.2, 0.12, 0.07], [0.02, 0.7, 0.1, 0.05]],
     timing: { idle: 0.92, walk: 0.9, fast: 0.92, attack: 0.95 }
   },
   {
@@ -73,6 +75,7 @@ export const APPEARANCES = [
     hair: [0.28, 0.22, 0.16],
     hairStyle: 'receding',
     clothing: 'formal',
+    stains: [[0.0, 1.25, 0.12, 0.06], [0.06, 1.05, 0.1, 0.05]],
     timing: { idle: 1.05, walk: 1.04, fast: 1.02, attack: 1.08 }
   },
   {
@@ -97,6 +100,7 @@ export const APPEARANCES = [
     hair: [0.1, 0.1, 0.1],
     hairStyle: 'hood',
     clothing: 'hoodie',
+    stains: [[-0.05, 1.1, 0.1, 0.07]],
     timing: { idle: 0.98, walk: 0.96, fast: 0.98, attack: 1.0 }
   },
   {
@@ -121,6 +125,7 @@ export const APPEARANCES = [
     hair: [0.16, 0.12, 0.1],
     hairStyle: 'short',
     clothing: 'jumper',
+    stains: [[0.09, 1.05, 0.14, 0.08], [-0.06, 0.85, 0.12, 0.06]],
     timing: { idle: 0.86, walk: 0.82, fast: 0.84, attack: 0.88 }
   },
   {
@@ -145,6 +150,7 @@ export const APPEARANCES = [
     hair: [0.2, 0.18, 0.16],
     hairStyle: 'thin',
     clothing: 'ragged',
+    stains: [[0.04, 1.2, 0.1, 0.07], [-0.03, 1.0, 0.09, 0.05]],
     timing: { idle: 1.12, walk: 1.1, fast: 1.14, attack: 1.12 }
   }
 ];

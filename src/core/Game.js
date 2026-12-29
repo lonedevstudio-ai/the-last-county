@@ -112,7 +112,7 @@ export class Game {
     }
     document.getElementById('btn-lineup').addEventListener('click', () => {
       this.zombies.showLineup();
-      this.player.rig.position.set(0, 0, 3.8);
+      this.player.rig.position.set(0, 0, 3.4);
       this.locomotion.yaw = 0;
       this.pitch = 0;
       this.camera.rotation.x = 0;

@@ -53,10 +53,10 @@ export function evaluateClip(name, t, appearance, pose = emptyPose()) {
     set(pose, BONE.neck, 0.08, Math.sin(t * 0.9) * 0.08, twitch);
     set(pose, BONE.head, 0.05 + Math.sin(t * 1.3) * 0.04, Math.sin(t * 0.55) * 0.12, Math.sin(t * 2.1) * 0.03);
     set(pose, BONE.jaw, 0.08 + Math.max(0, Math.sin(t * 1.6)) * 0.05, 0, 0);
-    set(pose, BONE.lUpper, 0.18, 0.05, 0.12);
-    set(pose, BONE.rUpper, 0.16, -0.04, -0.1);
-    set(pose, BONE.lFore, 0.42, 0, 0.06);
-    set(pose, BONE.rFore, 0.38, 0, -0.05);
+    set(pose, BONE.lUpper, 0.12, 0.04, 0.04);
+    set(pose, BONE.rUpper, 0.1, -0.03, -0.03);
+    set(pose, BONE.lFore, 0.28, 0, 0.04);
+    set(pose, BONE.rFore, 0.26, 0, -0.03);
     if (Math.sin(t * 0.37) > 0.92) add(pose, BONE.lUpper, 0.12, 0, 0.08);
     return pose;
   }

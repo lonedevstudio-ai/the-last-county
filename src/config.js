@@ -51,4 +51,13 @@ export const COURTYARD = {
   wallHeight: 3.4
 };
 
+export const WORLD = {
+  size: 2000,
+  chunkSize: 100,
+  loadRadius: 2,
+  unloadRadius: 3,
+  villageName: 'Harrow End'
+};
+
+export const CONTAINER_SAVE_KEY = 'tlc-containers-v1';
 export const SETTINGS_KEY = 'tlc-settings-v1';
