@@ -449,8 +449,40 @@ const combat = await page.evaluate(async () => {
     headLean: headZ.hitLean || 0
   };
 
+  const scarceAmmo = game.combat.firearm.ammo;
+  window.__LAST_COUNTY__.placeCombatTarget(0.9);
+  window.__LAST_COUNTY__.placeCombatTarget(1.0);
+  const living = game.zombies.zombies.filter((s) => s.state !== 'dead');
+  if (living[1]) {
+    living[1].x = living[0].x + 0.2;
+    living[1].z = living[0].z;
+  }
+  window.__LAST_COUNTY__.forceGrapple(2);
+  await wait(120);
+  const pile = {
+    grabs: game.combat.grapple.grabs.length,
+    piled: game.combat.grapple.piled(),
+    stamina: game.locomotion.stamina
+  };
+  game.combat.grapple.release('test');
+  game.combat.grapple.release('test');
+
+  const threatBefore = game.combat.horde.threat;
+  game.combat.horde.emitGunshot(game.zombies.ai, game.player.rig.position.x, game.player.rig.position.z);
+  game.combat.horde.emitGunshot(game.zombies.ai, game.player.rig.position.x, game.player.rig.position.z);
+  const threatAfter = game.combat.horde.threat;
+  const lastSound = game.zombies.ai.sounds.at(-1);
+
+  game.applyDifficulty('hardcore');
+  const hardAmmo = game.combat.firearm.ammo;
+  const hardBite = game.combat.grapple.biteDelay;
+  game.applyDifficulty('survivor');
+
   await wait(80);
-  return { target, melee, stab, gun, reload, shove, holster: { stowed, drawn }, horde, durability, reactions };
+  return {
+    target, melee, stab, gun, reload, shove, holster: { stowed, drawn }, horde, durability, reactions,
+    threat: { scarceAmmo, pile, threatBefore, threatAfter, soundRadius: lastSound?.radius || 0, hardAmmo, hardBite }
+  };
 });
 
 check('combat target', !!combat.target, JSON.stringify(combat.target));
@@ -472,6 +504,10 @@ check('broken weapon stops hitting', combat.durability.noHitAfterBreak, JSON.str
 check('held object blocks', combat.reactions.blocked && combat.reactions.blockEvent, JSON.stringify(combat.reactions));
 check('held object pushes', combat.reactions.heldPush.moved || /staggered|knockedDown|dead/.test(combat.reactions.heldPush.state), JSON.stringify(combat.reactions.heldPush));
 check('head hit reaction', combat.reactions.headZone === 'head' || /staggered|knockedDown|dead/.test(combat.reactions.headState), JSON.stringify(combat.reactions));
+check('scarce starter ammo', combat.gun.ammoBefore <= 3, JSON.stringify({ ammoBefore: combat.gun.ammoBefore, afterReload: combat.threat.scarceAmmo }));
+check('multi grab pile', combat.threat.pile.grabs >= 2 && combat.threat.pile.piled, JSON.stringify(combat.threat.pile));
+check('sound threat escalation', combat.threat.threatAfter > combat.threat.threatBefore && combat.threat.soundRadius > 92, JSON.stringify(combat.threat));
+check('hardcore combat tuning', combat.threat.hardAmmo <= 2 && combat.threat.hardBite < 2, JSON.stringify(combat.threat));
 await page.evaluate(() => window.__LAST_COUNTY__.placeCombatTarget(1.25));
 await new Promise((r) => setTimeout(r, 200));
 await page.screenshot({ path: resolve(outDir, 'xr-combat-melee.png') });

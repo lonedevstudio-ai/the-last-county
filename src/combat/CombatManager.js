@@ -21,7 +21,8 @@ export class CombatManager {
     this.holsters = new Holsters();
     this.haptics = new Haptics();
     this.horde = new HordeDirector();
-    this.firearm.giveStarter();
+    this.firearm.giveStarter(3);
+    this.difficulty = 'survivor';
     this._hand = new THREE.Vector3();
     this._other = new THREE.Vector3();
     this.triggerLatch = false;
@@ -67,6 +68,20 @@ export class CombatManager {
     this.haptics.bind(session);
   }
 
+  applyDifficulty(name) {
+    this.difficulty = name || 'survivor';
+    if (name === 'casual') {
+      this.firearm.giveStarter(5);
+      this.grapple.biteDelay = 2.6;
+    } else if (name === 'hardcore') {
+      this.firearm.giveStarter(2);
+      this.grapple.biteDelay = 1.55;
+    } else {
+      this.firearm.giveStarter(3);
+      this.grapple.biteDelay = 2.15;
+    }
+  }
+
   handlePlayerHits(hits, grab, player, presenting, blocked) {
     const events = [];
     for (const hit of hits) {
@@ -104,17 +119,24 @@ export class CombatManager {
       }
     }
 
-    if (this.grapple.active) {
+    if (this.grapple.grabs.length) {
       this.grapple.pullHands(player, presenting, grab);
       this.haptics.pulse(this.grapple.active.hand === 0 ? 'left' : 'right', 0.45, 28);
+      if (this.grapple.piled()) {
+        hits.push({ piled: true, knockdown: true, grabs: this.grapple.grabs.length });
+        if (ctx.drainStamina) ctx.drainStamina(0.08);
+      }
       const shoved = this.grapple.tryShove(grab, player, presenting);
       if (shoved) {
         hits.push({ shoveOff: true, zombie: shoved.zombie });
         this.haptics.pulse('both', 0.5, 40);
         react(shoved.zombie, 1, { zone: 'body', push: true });
-      } else if (this.grapple.biteDue()) {
-        const bite = this.grapple.release('bite');
-        hits.push({ bite: true, zombie: bite.zombie, hand: bite.hand });
+      } else {
+        const due = this.grapple.biteDue();
+        if (due) {
+          const bite = this.grapple.releaseOne(due, 'bite');
+          hits.push({ bite: true, zombie: bite.zombie, hand: bite.hand });
+        }
       }
     }
 

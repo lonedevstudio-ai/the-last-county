@@ -11,11 +11,17 @@ export class HordeDirector {
     this.surround = [];
     this.pressure = [];
     this.stats = { roaming: 0, attracted: 0, surrounding: 0, piling: 0, barricadeHits: 0 };
+    this.threat = 0;
+    this.shotWindow = 0;
   }
 
   emitGunshot(ai, x, z) {
-    ai.emitSound(x, z, 92, 2.8);
-    this.attract = { x, z, life: 6.5 };
+    this.shotWindow = 8;
+    this.threat = Math.min(4, this.threat + 1);
+    const radius = 92 + this.threat * 16;
+    ai.emitSound(x, z, radius, 2.8 + this.threat * 0.35);
+    this.attract = { x, z, life: 6.5 + this.threat };
+    return { radius, threat: this.threat };
   }
 
   emitMelee(ai, x, z) {
@@ -28,6 +34,8 @@ export class HordeDirector {
       this.attract.life -= dt;
       if (this.attract.life <= 0) this.attract = null;
     }
+    this.shotWindow = Math.max(0, this.shotWindow - dt);
+    if (this.shotWindow <= 0) this.threat = Math.max(0, this.threat - dt * 0.25);
     if (!hunt || !sense) return this.stats;
 
     this.roamTimer -= dt;
