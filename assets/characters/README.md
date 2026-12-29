@@ -1,0 +1,1 @@
+Procedural shambler geometry is generated at runtime in `src/zombies/ZombieModel.js`. Original GLB characters can replace or supplement this in later polish without changing the crowd renderer contract.

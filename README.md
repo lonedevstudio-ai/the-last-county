@@ -1,2 +1,164 @@
-# the-last-county
-THE LAST COUNTY: open-world British zombie survival for Meta Quest 3 (WebXR, Three.js).
+# THE LAST COUNTY
+
+Single-player open-world British zombie survival for **Meta Quest 3**, played in the Quest Browser with WebXR, Three.js and plain JavaScript ES modules.
+
+This repository currently contains the **Phase 1 zombie crowd prototype** and **Phase 2 VR player foundation** from the design specification. Later phases are scaffolded as modules so they can be added without rewriting the core.
+
+**Headset performance has not been verified on a real Quest 3.** Desktop and headless Chromium numbers are not a substitute for standalone headset testing.
+
+## What is built
+
+### Phase 1 — zombie crowd prototype
+
+- Six original procedural shambler appearances sharing one 22-bone skeleton:
+  1. Torn-shirt civilian
+  2. Construction worker
+  3. Office worker
+  4. Hooded civilian
+  5. Heavyset civilian
+  6. Gaunt civilian
+- Shared animation resources and all core clips: idle, slow shamble, faster shamble, left swipe, right swipe, stagger, knockdown, recovery, death
+- Animation blending, randomised phase/timing, and attack hit windows stored for later combat
+- GPU-skinned instanced crowd renderer (shared geometry/materials, bone-matrix texture, no per-zombie lights)
+- Geometry LOD and animation throttling by distance
+- Crowd test counts: 10 / 20 / 40 / 60
+- Performance diagnostics on desktop and as a VR world-space panel: FPS, frame time, draw calls, triangles, zombie count, LOD split
+
+Close-range meshes currently sit around 1,780–1,960 triangles. Medium and distant LODs are about 850–930 and 450–470 triangles.
+
+### Phase 2 — VR player foundation
+
+- Quest Touch Plus controller tracking
+- Low-poly hands with finger curl from trigger, grip and thumbstick touch
+- Two-bone arm IK
+- Per-hand position/rotation calibration and player height, saved in `localStorage`
+- Left-stick smooth locomotion, right-stick snap or smooth turn
+- Toggle sprint (left stick click) and toggle crouch (right stick click)
+- Grip grab / release of courtyard test props, with gravity drop
+- Desktop mouse/keyboard preview and mobile touch preview
+
+### Architecture
+
+The `src/` tree follows the modular layout in the specification so later systems can slot in: core, XR, world, zombies, inventory, survival, combat, building, loot, audio, UI and save. Later-phase modules exist as stubs and are not gameplay-complete.
+
+Three.js r188 is vendored in `vendor/three/` (MIT). There is no build step and no CDN.
+
+## Play on Meta Quest 3
+
+1. Open the Quest Browser.
+2. Go to `https://lonedevstudio-ai.github.io/the-last-county/`
+3. Tap **Enter courtyard**, then **Enter VR**.
+4. Allow the immersive VR session if the browser asks.
+
+GitHub Pages publishes from `main`. Until this work is merged, use the pull-request branch locally or wait for the Pages deploy.
+
+### Quest controls
+
+| Input | Action |
+| --- | --- |
+| Left stick | Move |
+| Left stick click | Toggle sprint |
+| Right stick left/right | Snap turn (default 30°) or smooth turn |
+| Right stick click | Toggle crouch |
+| Grip | Grab / release a nearby prop |
+| Trigger | Finger curl; reserved for later item use |
+| Y | Pause (stub) |
+
+Sprint cancels crouch. Crouch cancels sprint. A simple stamina pool stops sprint when empty; full survival meters are Phase 6.
+
+Settings, including hand calibration, are on the **Settings** panel. In VR the same diagnostics appear on a panel in front of the headset.
+
+## Desktop and mobile preview
+
+No install is required if the files are already served over HTTPS. For a local check, any static server is enough; the game itself does not need Node.
+
+Desktop:
+
+- WASD move, mouse look (click the view to lock the pointer)
+- Shift toggle sprint, C toggle crouch, E grab
+- Z / X snap turn
+
+Mobile preview shows two touch sticks plus Sprint, Crouch and Grab.
+
+Useful URLs:
+
+- `?autostart=1&count=40` — courtyard crowd test
+- `?autostart=1&mode=lineup` — six appearances
+
+## Testing checklist (specification section 36, Phases 1–2)
+
+| Item | Status |
+| --- | --- |
+| JavaScript syntax | Pass — `node tests/check-syntax.mjs` |
+| Duplicate declarations / missing imports | Pass in desktop preview load |
+| Missing asset paths | Pass — procedural assets; vendored Three.js; favicon inlined |
+| Browser console errors | Pass in headless Chromium desktop preview |
+| Asset loading | Pass — no external runtime assets required |
+| Menu buttons | Pass — courtyard, crowd counts, lineup, animations, settings, Enter VR |
+| VR session entry | Enter VR button present. Immersive session **not tested on a Quest 3** |
+| Controller input | Implemented. **Not tested on Quest Touch Plus hardware** |
+| Both hand animations | Implemented for desktop preview and XR grips |
+| Finger animations | Implemented from trigger / grip / thumbstick touch |
+| Hand calibration | Implemented and persisted |
+| Sprint toggle | Implemented |
+| Crouch toggle | Implemented |
+| Smooth turning | Implemented as a settings option |
+| Snap turning | Implemented, default 30° |
+| Physical grabbing | Implemented for test props |
+| Natural item dropping | Implemented with gravity and simple floor bounce |
+| Inventory placement | Not in this milestone (Phase 4) |
+| Zombie walking animations | Implemented (slow shamble) |
+| Faster shambling animations | Implemented |
+| Both arm attacks | Implemented as clips; combat damage is Phase 3/7 |
+| Attack damage timing | Hit window stored; damage application not yet live |
+| Zombie navigation | Phase 1 wander only; full navigation is Phase 3 |
+| Zombie crowd performance | 10/20/40/60 run in desktop preview. **Quest 3 frame rate not verified** |
+| World streaming / terrain / buildings / doors / containers | Not in this milestone |
+| Arm injuries / medical / infection | Not in this milestone |
+| Base building / saving / loading / death | Not in this milestone |
+| Settings persistence | Calibration and movement settings persist locally |
+| Memory / long-session stability | Not verified on headset |
+| GitHub Pages deployment | Workflow added; live URL is valid only after merge to `main` and a successful Pages deploy |
+
+### Desktop preview measurements
+
+Headless Chromium on this development machine, courtyard test, software/ANGLE GL:
+
+| Count | FPS (approx.) | Draw calls | Scene triangles |
+| --- | --- | --- | --- |
+| 10 | 60 | 15 | ~19k |
+| 20 | 58 | 15 | ~37k |
+| 40 | 40 | 15 | ~74k |
+| 60 | 31 | 15 | ~110k |
+
+These figures are **not** Quest 3 results. The 72 FPS headset target remains unverified.
+
+## Deploy
+
+The owner authorised GitHub Pages. `.github/workflows/pages.yml` deploys the static site from `main` with `actions/deploy-pages`.
+
+Expected URL after a successful `main` deploy:
+
+`https://lonedevstudio-ai.github.io/the-last-county/`
+
+If Pages has never been enabled on the repository, set the Pages source to **GitHub Actions**. All game paths are relative, so the project site subdirectory works.
+
+The owner works from an iPhone: open that URL in the Quest Browser. No Unity, Unreal, Blender or desktop toolchain is required to play.
+
+A source ZIP is available from GitHub: `https://github.com/lonedevstudio-ai/the-last-county/archive/refs/heads/main.zip`
+
+## Licence notes
+
+- Game source: original work for this project
+- Three.js: MIT, see `vendor/three/LICENSE`
+
+## Next specification phases
+
+3. Zombie gameplay (detection, navigation, pursuit, attacks, reactions, population)
+4. Physical inventory
+5. World prototype
+6. Survival and medical
+7. Combat
+8. Base building
+9. Complete initial world
+10. Persistence and polish
