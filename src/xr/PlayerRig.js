@@ -120,4 +120,10 @@ export class PlayerRig {
     else this.desktopHands[index].getWorldPosition(out);
     return out;
   }
+
+  handWorldQuaternion(index, presenting, out) {
+    if (presenting) this.grips[index].getWorldQuaternion(out);
+    else this.desktopHands[index].getWorldQuaternion(out);
+    return out;
+  }
 }

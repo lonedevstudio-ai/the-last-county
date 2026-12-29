@@ -18,6 +18,7 @@ export class Locomotion {
     this.prevRightClick = false;
     this.carryMass = 0;
     this.world = null;
+    this.building = null;
   }
 
   toggleSprint() {
@@ -81,6 +82,11 @@ export class Locomotion {
       const limit = COURTYARD.size * 0.5 - 1.2;
       rig.position.x = Math.max(-limit, Math.min(limit, rig.position.x));
       rig.position.z = Math.max(-limit, Math.min(limit, rig.position.z));
+    }
+    if (this.building?.resolveCollision) {
+      const built = this.building.resolveCollision(rig.position.x, rig.position.z);
+      rig.position.x = built.x;
+      rig.position.z = built.z;
     }
 
     const eye = this.crouching ? PLAYER.crouchHeight : this.height;

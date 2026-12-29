@@ -14,6 +14,7 @@ export class ChunkManager {
     this.queue = [];
     this.buildings = [];
     this.doors = [];
+    this.windows = [];
     this.enabled = false;
     this.root = new THREE.Group();
     scene.add(this.root);
@@ -33,6 +34,7 @@ export class ChunkManager {
     this.queue.length = 0;
     this.buildings = [];
     this.doors = [];
+    this.windows = [];
   }
 
   update(playerX, playerZ) {
@@ -89,6 +91,8 @@ export class ChunkManager {
       group.add(road);
     }
 
+    const chunkDoors = [];
+    const chunkWindows = [];
     for (const spec of this.village) {
       const [bx, bz] = worldToChunk(spec.x, spec.z);
       if (bx !== cx || bz !== cz) continue;
@@ -96,6 +100,9 @@ export class ChunkManager {
       group.add(built.root);
       this.buildings.push(...built.colliders);
       this.doors.push(built.door);
+      this.windows.push(...(built.windows || []));
+      chunkDoors.push(built.door);
+      chunkWindows.push(...(built.windows || []));
     }
     for (const prop of this.props) {
       const [px, pz] = worldToChunk(prop.x, prop.z);
@@ -104,7 +111,7 @@ export class ChunkManager {
     }
 
     this.root.add(group);
-    this.active.set(key, { key, cx, cz, group });
+    this.active.set(key, { key, cx, cz, group, doors: chunkDoors, windows: chunkWindows });
   }
 
   unload(chunk) {
@@ -116,6 +123,10 @@ export class ChunkManager {
       const [cx, cz] = worldToChunk(b.x, b.z);
       return this.active.has(chunkKey(cx, cz)) && chunkKey(cx, cz) !== chunk.key;
     });
+    const goneDoors = new Set(chunk.doors || []);
+    const goneWindows = new Set(chunk.windows || []);
+    this.doors = this.doors.filter((door) => !goneDoors.has(door));
+    this.windows = this.windows.filter((win) => !goneWindows.has(win));
   }
 
   stats() {

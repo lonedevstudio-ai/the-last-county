@@ -8,6 +8,7 @@ export class WorldInteract {
   }
 
   update(input, camera, world, toast) {
+    if (input.useConsumed) return;
     const pressed = input.left.trigger > 0.7 || input.right.trigger > 0.7 || input.keys?.has?.('KeyR');
     if (!pressed) {
       this._latch = false;

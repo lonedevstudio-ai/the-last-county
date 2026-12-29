@@ -77,6 +77,10 @@ export class Game {
     this.menu.setStatus('Building courtyard and shamblers…');
     this.inventory = new Inventory(this.scene, this.player.rig, this.grab);
     this.grab.inventory = this.inventory;
+    this.combat.armor.attachRig(this.player.rig);
+    this.inventory.armor = this.combat.armor;
+    this.grab.armor = this.combat.armor;
+    this.locomotion.building = this.building;
     this.inventory.spawnStarterItems();
     this.zombies.setCount(40);
     this.locomotion.height = this.calibration.height;
@@ -183,15 +187,17 @@ export class Game {
 
   enterVillage() {
     this.world.setMode('village');
+    this.building.setCourtyardVisible(false);
     this.player.rig.position.set(0, 0, 8);
     this.locomotion.yaw = Math.PI;
     this.zombies.setCount(12);
     this.modeLabel.textContent = 'Harrow End · streamed village';
-    this.toast('Harrow End. Trigger or R to use doors and search containers.');
+    this.toast('Harrow End. Trigger uses tools, doors and containers. Hammer a claimed house to fortify.');
   }
 
   enterCourtyard() {
     this.world.setMode('courtyard');
+    this.building.setCourtyardVisible(true);
     this.player.rig.position.set(0, 0, 6.5);
     this.locomotion.yaw = 0;
     this.setCrowd(40);
@@ -239,6 +245,7 @@ export class Game {
       const move = this.locomotion.update(dt, this.input, this.player.rig);
       this.player.applyCalibration(this.calibration);
       this.player.update(dt, this.input, this.locomotion, presenting);
+      this.input.useConsumed = false;
       this.grab.update(dt, this.input, this.player, presenting);
       this.inventory.update(dt, this.input, this.player, presenting);
       this.locomotion.carryMass = this.inventory.carryMass();
@@ -254,10 +261,13 @@ export class Game {
       if (this.zombies.lastHits.length) {
         this.playerHits += this.zombies.lastHits.length;
         const side = this.playerHits % 2 ? 'left' : 'right';
-        this.injuries.wound(side, 'bite', 0.22);
-        this.infection.expose(0.18);
-        this.survival.health = Math.max(0.1, this.survival.health - 0.08);
-        this.toast(`Hit by a shambler (${this.playerHits}).`);
+        const blocked = this.combat.blocking(this.grab, this.player.rig.userData.eyeHeight || 1.7, this.player, presenting);
+        const hit = this.combat.armor.resolveHit(side, blocked ? 0.08 : 0.22);
+        if (hit.wounded) this.injuries.wound(side, 'bite', hit.severity);
+        else this.injuries.wound(side, 'bruise', hit.severity);
+        this.infection.expose(blocked || hit.blocked ? 0.05 : 0.18);
+        this.survival.health = Math.max(0.1, this.survival.health - (blocked || hit.blocked ? 0.03 : 0.08));
+        this.toast(hit.blocked || blocked ? 'Attack turned by guard or armour.' : `Hit by a shambler (${this.playerHits}).`);
       }
       if (this.input.keys.has('KeyF')) {
         this.zombies.reactNearest(sense.x, sense.z, 1);
@@ -267,34 +277,57 @@ export class Game {
         this.zombies.reactNearest(sense.x, sense.z, 2);
         this.input.keys.delete('KeyG');
       }
-      const triggerShot = this.input.keys.has('KeyV') || (this.input.right.trigger > 0.85 && !this.grab.held[1]);
       if (this.input.keys.has('KeyV')) this.input.keys.delete('KeyV');
-      if (this.input.keys.has('KeyP')) {
-        this.input.keys.delete('KeyP');
-        const placed = this.building.tryBarricade(this.inventory, this.player.rig.position.clone().add({ x: 0, y: 1.1, z: -1.1 }), this.locomotion.yaw);
-        this.toast(placed ? 'Barricade placed.' : 'Need a loose plank to barricade.');
-      }
       const hits = this.combat.update(
         dt,
         this.grab,
         this.zombies.zombies,
         (zombie, force) => this.zombies.ai.react(zombie, force),
         cam,
-        triggerShot
+        this.input,
+        this.player,
+        presenting
       );
-      if (hits.length) this.toast(hits[0].hit === false ? 'No target.' : 'Hit.');
+      if (hits.length) {
+        if (hits[0].firearm) this.audio.gunshot();
+        else this.audio.cue(hits[0].reload ? 420 : 140, 0.07);
+        this.toast(hits[0].reload ? `Reloaded (${hits[0].ammo}).` : hits[0].hit === false ? 'No target.' : hits[0].push ? 'Shoved.' : 'Hit.');
+      }
+      if (!this.combat.holdingFirearm(this.grab)) {
+        this.building.update({
+          dt,
+          input: this.input,
+          grab: this.grab,
+          inventory: this.inventory,
+          player: this.player,
+          presenting,
+          yaw: this.locomotion.yaw,
+          toast: (msg) => this.toast(msg),
+          world: this.world,
+          audio: this.audio,
+          survival: this.survival,
+          raining: this.world.weather.state === 'rain' || this.world.weather.state === 'heavy'
+        });
+      }
+      if ((this.input.left.trigger > 0.8 || this.input.right.trigger > 0.8) && !this.input.useConsumed) {
+        const treated = this.medical.applyHeld(this.grab, this.player, presenting, this._medHands || (this._medHands = { left: new THREE.Vector3(), right: new THREE.Vector3() }));
+        if (treated) {
+          this.input.useConsumed = true;
+          this.toast(treated.bandaged ? `Bandaged ${treated.bandaged} arm.` : `Infection ${treated.infection}.`);
+        }
+      }
       this.survival.stamina = this.locomotion.stamina;
       this.survival.update(dt, !!(move && move.moving), this.locomotion.sprinting, this.locomotion.crouching);
       this.injuries.update(dt);
       this.infection.update(dt);
+      this.player.handWorldPosition(0, presenting, this._sensePos);
+      const eyeY = this.player.rig.userData.eyeHeight || 1.7;
+      const raised = this._sensePos.y > eyeY - 0.18 && Math.hypot(this._sensePos.x - cam.position.x, this._sensePos.z - cam.position.z) < 0.45;
       if (this.input.keys.has('KeyT')) {
         this.watch.setVisible(!this.watch.visible);
         this.input.keys.delete('KeyT');
-      }
-      if (this.input.keys.has('KeyB')) {
-        this.medical.treatArm('left');
-        this.input.keys.delete('KeyB');
-        this.toast('Bandaged left arm.');
+      } else if (presenting) {
+        this.watch.setVisible(raised);
       }
       this.watch.update(this.survival, this.infection, this.injuries);
       this.world.update(dt, this.player.rig.position);
@@ -375,6 +408,21 @@ export class Game {
         chunks: game.world.chunks.stats(),
         containers: game.world.containers.containers.length,
         doors: game.world.chunks.doors.length
+      }),
+      combatStats: () => ({
+        ammo: game.combat.firearm.ammo,
+        reserve: game.combat.firearm.reserve,
+        condition: game.combat.firearm.condition,
+        armor: { ...game.combat.armor.slots },
+        twoHand: game.combat.twoHanded(game.grab)
+      }),
+      buildStats: () => ({
+        pieces: game.building.fortification.boards.length,
+        claimed: game.building.fortification.claimed,
+        kind: game.building.buildKind,
+        pending: game.building.pending,
+        barrel: game.building.farming.barrel.water,
+        generator: game.building.farming.generator
       }),
       stats: () => game.perf.snapshot(game.zombies.stats()),
       triangleReport: () => game.zombies.model.report(),
