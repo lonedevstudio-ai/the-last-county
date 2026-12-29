@@ -51,6 +51,17 @@ check('hands tracked', state.hands.every((h) => h.y > 0.6), JSON.stringify(state
 check('onboarding shown', state.onboarding, 'controls card hidden');
 await page.screenshot({ path: resolve(outDir, 'xr-county-start.png') });
 
+const watch = await page.evaluate(async () => {
+  const game = window.__LAST_COUNTY__.game;
+  const device = window.__XR_DEVICE__;
+  device.controllers.left.position.y = 1.72;
+  device.controllers.left.position.z = -0.18;
+  await new Promise((r) => setTimeout(r, 250));
+  return { visible: game.watch.visible, width: game.watch.mesh.geometry.parameters.width };
+});
+check('wristwatch readable', watch.visible && watch.width >= 0.12, JSON.stringify(watch));
+await page.screenshot({ path: resolve(outDir, 'xr-wristwatch.png') });
+
 const beforeMove = state.rig.slice();
 await page.evaluate(() => {
   window.__XR_DEVICE__.controllers.left.updateAxes('thumbstick', 0, -1);
@@ -128,6 +139,24 @@ await new Promise((r) => setTimeout(r, 250));
 state = await page.evaluate(() => window.__LAST_COUNTY__.xrState());
 check('Y pause', state.pause && state.vrMenu, JSON.stringify({ pause: state.pause, vrMenu: state.vrMenu }));
 await page.screenshot({ path: resolve(outDir, 'xr-pause-menu.png') });
+const comfort = await page.evaluate(async () => {
+  const game = window.__LAST_COUNTY__.game;
+  game.vrMenu.setVisible(true, 'settings');
+  game.vrMenu.hover = 2;
+  game.input.right.trigger = 1;
+  game.vrMenu.point(0, 1, game);
+  game.vrMenu.hover = 3;
+  game.vrMenu.point(0, 1, game);
+  game.vrMenu.hover = 4;
+  game.vrMenu.point(0, 1, game);
+  return {
+    snap: game.locomotion.snapTurnDeg,
+    vignette: game.vignette.enabled,
+    seated: game.seated,
+    mode: game.vrMenu.mode
+  };
+});
+check('VR comfort menu', comfort.snap === 0 && comfort.vignette && comfort.seated, JSON.stringify(comfort));
 await page.evaluate(() => window.__XR_DEVICE__.controllers.left.updateButtonValue('y-button', 0));
 await new Promise((r) => setTimeout(r, 200));
 await page.evaluate(() => window.__XR_DEVICE__.controllers.left.updateButtonValue('y-button', 1));
@@ -200,7 +229,7 @@ for (const stop of mapWalk.reached) {
 await page.screenshot({ path: resolve(outDir, 'xr-map-walk.png') });
 
 const versionText = await page.$eval('#build-version', (el) => el.textContent);
-check('on-screen version', /2026\.12\.29-map1/.test(versionText), versionText);
+check('on-screen version', /2026\.12\.29-vr3/.test(versionText), versionText);
 
 await browser.close();
 

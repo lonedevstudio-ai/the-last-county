@@ -32,6 +32,7 @@ import { Wristwatch } from '../ui/Wristwatch.js';
 import { QualitySettings } from './QualitySettings.js';
 import { VrMenu } from '../ui/VrMenu.js';
 import { VrOnboarding } from '../ui/VrOnboarding.js';
+import { ComfortVignette } from '../ui/ComfortVignette.js';
 import { BUILD_VERSION } from '../version.js';
 import { terrainHeight } from '../world/Noise.js';
 
@@ -77,6 +78,7 @@ export class Game {
     this.quality = new QualitySettings();
     this.vrMenu = new VrMenu();
     this.onboarding = new VrOnboarding();
+    this.vignette = new ComfortVignette();
     this.debug = false;
     this.countyEntered = false;
     this.seated = false;
@@ -115,6 +117,7 @@ export class Game {
     this.watch.attach(this.player.desktopHands[0]);
     this.vrMenu.attach(this.camera);
     this.onboarding.attach(this.camera);
+    this.vignette.attach(this.camera);
     this.placeYardStations();
     this.quality.apply(this);
     await this.xr.checkSupport();
@@ -432,9 +435,9 @@ export class Game {
         this.handleDeath();
       }
       this.player.handWorldPosition(0, presenting, this._sensePos);
-      const eyeY = this.player.rig.userData.eyeHeight || 1.7;
+      const eyeY = this.player.rig.position.y + (this.player.rig.userData.eyeHeight || 1.7);
       cam.getWorldPosition(this._camWorld || (this._camWorld = new THREE.Vector3()));
-      const raised = this._sensePos.y > eyeY - 0.18 && Math.hypot(this._sensePos.x - this._camWorld.x, this._sensePos.z - this._camWorld.z) < 0.45;
+      const raised = this._sensePos.y > eyeY - 0.22 && Math.hypot(this._sensePos.x - this._camWorld.x, this._sensePos.z - this._camWorld.z) < 0.55;
       if (this.input.keys.has('KeyT')) {
         this.watch.setVisible(!this.watch.visible);
         this.input.keys.delete('KeyT');
@@ -444,6 +447,8 @@ export class Game {
       this.player.setBandages(this.injuries.left.bandaged, this.injuries.right.bandaged);
       this.spoilFood(dt);
       this.watch.update(this.survival, this.infection, this.injuries, this.world.dayNight.clockLabel());
+      this.watch.faceCamera(cam);
+      this.vignette.update(dt, !!(move && move.moving), Math.abs(this.input.right.stickX) > 0.4);
       this.quality.adapt(this, this.perf.fps, dt);
       this.world.update(dt, this.player.rig.position);
       this.audio.updateWorld(dt, { x: this.player.rig.position.x, z: this.player.rig.position.z, yaw: this.locomotion.yaw }, this.zombies.zombies, this.world.weather, !!(move && move.moving));
@@ -503,6 +508,14 @@ export class Game {
     if (this.input.keys.has('KeyX')) this.locomotion.yaw -= (30 * Math.PI) / 180;
     if (this.input.keys.has('KeyZ')) this.input.keys.delete('KeyZ');
     if (this.input.keys.has('KeyX')) this.input.keys.delete('KeyX');
+  }
+
+  nudgeCalibration(side) {
+    const hand = this.calibration.hand(side);
+    hand.y = Math.max(-0.08, Math.min(0.08, hand.y + 0.01));
+    hand.z = Math.max(-0.08, Math.min(0.08, hand.z + 0.01));
+    this.player.applyCalibration(this.calibration);
+    this.toast(`${side} hand offset ${hand.y.toFixed(2)}, ${hand.z.toFixed(2)}`);
   }
 
   setSeated(on) {

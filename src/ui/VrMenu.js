@@ -8,10 +8,10 @@ export class VrMenu {
     this.group.visible = false;
     this.canvas = document.createElement('canvas');
     this.canvas.width = 768;
-    this.canvas.height = 512;
+    this.canvas.height = 640;
     this.texture = new THREE.CanvasTexture(this.canvas);
     this.mesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.72, 0.48),
+      new THREE.PlaneGeometry(0.72, 0.6),
       new THREE.MeshBasicMaterial({ map: this.texture, side: THREE.DoubleSide })
     );
     this.group.add(this.mesh);
@@ -34,22 +34,24 @@ export class VrMenu {
   draw() {
     const ctx = this.canvas.getContext('2d');
     ctx.fillStyle = '#141610';
-    ctx.fillRect(0, 0, 768, 512);
+    ctx.fillRect(0, 0, 768, 640);
     ctx.fillStyle = '#c4b48a';
     ctx.font = '36px serif';
-    ctx.fillText(this.mode === 'settings' ? 'SETTINGS' : 'PAUSED', 36, 56);
+    ctx.fillText(this.mode === 'settings' ? 'SETTINGS' : this.mode === 'calibrate' ? 'CALIBRATE' : 'PAUSED', 36, 56);
     ctx.font = '20px sans-serif';
-    ctx.fillText(`Build ${BUILD_VERSION}`, 36, 490);
+    ctx.fillText(`Build ${BUILD_VERSION}`, 36, 612);
     ctx.font = '36px serif';
     this.items = this.mode === 'settings'
-      ? ['Resume', 'Quality low', 'Quality high', 'Seated', 'Standing', 'Comfort on']
-      : ['Resume', 'Save', 'Load', 'Settings'];
-    ctx.font = '28px sans-serif';
+      ? ['Resume', 'Snap turn', 'Smooth turn', 'Vignette', 'Seated', 'Standing', 'Calibrate hands']
+      : this.mode === 'calibrate'
+        ? ['Nudge left', 'Nudge right', 'Save calibration', 'Back']
+        : ['Resume', 'Save', 'Load', 'Settings'];
+    ctx.font = '26px sans-serif';
     this.items.forEach((label, i) => {
       ctx.fillStyle = i === this.hover ? '#8a3b2a' : '#24271f';
-      ctx.fillRect(36, 90 + i * 64, 420, 52);
+      ctx.fillRect(36, 84 + i * 52, 460, 44);
       ctx.fillStyle = '#e6e1d4';
-      ctx.fillText(label, 56, 126 + i * 64);
+      ctx.fillText(label, 52, 114 + i * 52);
     });
     this.texture.needsUpdate = true;
   }
@@ -75,9 +77,18 @@ export class VrMenu {
       game.quality.set('resolution', 1);
       game.quality.set('zombieCap', 40);
       game.quality.apply(game);
-    } else if (choice === 'Seated') game.setSeated(true);
+    }     else if (choice === 'Seated') game.setSeated(true);
     else if (choice === 'Standing') game.setSeated(false);
-    else if (choice === 'Comfort on') game.locomotion.comfort = true;
+    else if (choice === 'Snap turn') game.locomotion.snapTurnDeg = 30;
+    else if (choice === 'Smooth turn') game.locomotion.snapTurnDeg = 0;
+    else if (choice === 'Vignette') game.vignette.setEnabled(!game.vignette.enabled);
+    else if (choice === 'Calibrate hands') this.setVisible(true, 'calibrate');
+    else if (choice === 'Nudge left') game.nudgeCalibration('left');
+    else if (choice === 'Nudge right') game.nudgeCalibration('right');
+    else if (choice === 'Save calibration') {
+      game.calibration.save();
+      game.toast('Hand calibration saved.');
+    } else if (choice === 'Back') this.setVisible(true, 'settings');
     return true;
   }
 }

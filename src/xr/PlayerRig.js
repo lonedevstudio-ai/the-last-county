@@ -148,11 +148,14 @@ export class PlayerRig {
   }
 
   solveXRArms(yaw, eye) {
+    this.camera.getWorldPosition(this._headPos || (this._headPos = new THREE.Vector3()));
+    const shoulderY = (this._headPos.y || (this.rig.position.y + eye)) - 0.22;
     for (let i = 0; i < 2; i++) {
       const side = i === 0 ? -1 : 1;
-      this._shoulder.set(side * 0.18, eye - 0.22, 0.04);
+      this._shoulder.set(side * 0.18, 0, 0.02);
       this._shoulder.applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw);
       this._shoulder.add(this.rig.position);
+      this._shoulder.y = shoulderY;
       this.gripObject(i).getWorldPosition(this._hand);
       this.iks[i].solve(this._shoulder, this._hand, yaw);
     }

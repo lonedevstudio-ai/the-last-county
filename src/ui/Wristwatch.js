@@ -9,11 +9,11 @@ export class Wristwatch {
     this.canvas.height = 384;
     this.texture = new THREE.CanvasTexture(this.canvas);
     this.mesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.07, 0.052),
+      new THREE.PlaneGeometry(0.13, 0.098),
       new THREE.MeshBasicMaterial({ map: this.texture, side: THREE.DoubleSide })
     );
-    this.mesh.position.set(0.0, 0.035, 0.02);
-    this.mesh.rotation.set(-1.15, 0, 0);
+    this.mesh.position.set(0.0, 0.055, 0.03);
+    this.mesh.rotation.set(-0.85, 0, 0);
     this.mesh.visible = false;
     this.panel = document.getElementById('watch-panel');
   }
@@ -32,6 +32,11 @@ export class Wristwatch {
     this.visible = on;
     this.mesh.visible = on;
     if (this.panel) this.panel.classList.toggle('hidden', !on);
+  }
+
+  faceCamera(camera) {
+    if (!this.visible || !camera) return;
+    this.mesh.lookAt(camera.getWorldPosition(this._cam || (this._cam = new THREE.Vector3())));
   }
 
   update(survival, infection, injuries, clock = '') {
