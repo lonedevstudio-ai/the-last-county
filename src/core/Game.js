@@ -94,7 +94,11 @@ export class Game {
     this.grab.inventory = this.inventory;
     this.combat.armor.attachRig(this.player.rig);
     this.inventory.armor = this.combat.armor;
+    this.inventory.holsters = this.combat.holsters;
     this.grab.armor = this.combat.armor;
+    this.grab.holsters = this.combat.holsters;
+    this.zombies.horde = this.combat.horde;
+    this.zombies.fortification = this.building.fortification;
     this.locomotion.building = this.building;
     this.inventory.spawnStarterItems({ x: -18, y: terrainHeight(-18, -28), z: -28 });
     this.world.loot = this.loot;
@@ -320,8 +324,10 @@ export class Game {
     const presenting = this.renderer.xr.isPresenting;
     if (presenting) this.renderer.xr.updateCamera(this.camera);
 
-    if (presenting) this.input.sampleXR(this.renderer.xr.getSession());
-    else this.input.sampleDesktop();
+    if (presenting) {
+      this.input.sampleXR(this.renderer.xr.getSession());
+      this.combat.bindSession(this.renderer.xr.getSession());
+    } else this.input.sampleDesktop();
 
     if (this.started && !this.pause.open) {
       this.updateDesktopLook(dt, presenting);
@@ -350,14 +356,19 @@ export class Game {
       this.zombies.update(dt, time * 0.001, cam, sense);
       if (this.zombies.lastHits.length) {
         this.playerHits += this.zombies.lastHits.length;
-        const side = this.playerHits % 2 ? 'left' : 'right';
         const blocked = this.combat.blocking(this.grab, this.player.rig.userData.eyeHeight || 1.7, this.player, presenting);
-        const hit = this.combat.armor.resolveHit(side, blocked ? 0.08 : 0.22);
-        if (hit.wounded) this.injuries.wound(side, 'bite', hit.severity);
-        else this.injuries.wound(side, 'bruise', hit.severity);
-        this.infection.expose(blocked || hit.blocked ? 0.05 : 0.18);
-        this.survival.health = Math.max(0.1, this.survival.health - (blocked || hit.blocked ? 0.03 : 0.08));
-        this.toast(hit.blocked || blocked ? 'Attack turned by guard or armour.' : `Hit by a shambler (${this.playerHits}).`);
+        const events = this.combat.handlePlayerHits(this.zombies.lastHits, this.grab, this.player, presenting, blocked);
+        for (const event of events) {
+          if (event.grapple) {
+            this.toast('A shambler has hold of your arm. Shove it off.');
+            continue;
+          }
+          const side = event.hit?.side === 'left' ? 'left' : 'right';
+          this.applyZombieWound(side, blocked || event.blocked);
+        }
+      }
+      if (this.combat.grapple.active) {
+        this.combat.haptics.pulse(this.combat.grapple.active.hand === 0 ? 'left' : 'right', 0.4, 24);
       }
       if (this.input.keys.has('KeyF')) {
         this.zombies.reactNearest(sense.x, sense.z, 1);
@@ -372,17 +383,31 @@ export class Game {
         dt,
         this.grab,
         this.zombies.zombies,
-        (zombie, force) => this.zombies.ai.react(zombie, force),
+        (zombie, force, extra) => this.zombies.ai.react(zombie, force, extra),
         cam,
         this.input,
         this.player,
-        presenting
+        presenting,
+        {
+          session: presenting ? this.renderer.xr.getSession() : null,
+          stamina: this.locomotion.stamina,
+          inventory: this.inventory,
+          drainStamina: (amount) => {
+            this.locomotion.stamina = Math.max(0, this.locomotion.stamina - amount);
+          },
+          onNoise: (x, z, kind) => {
+            if (kind === 'gunshot') this.combat.horde.emitGunshot(this.zombies.ai, x, z);
+            else this.combat.horde.emitMelee(this.zombies.ai, x, z);
+          }
+        }
       );
       if (hits.length) {
-        if (hits[0].firearm) this.audio.gunshot();
-        else this.audio.cue(hits[0].reload ? 420 : 140, 0.07);
-        this.toast(hits[0].reload ? `Reloaded (${hits[0].ammo}).` : hits[0].hit === false ? 'No target.' : hits[0].push ? 'Shoved.' : 'Hit.');
-        if (!hits[0].reload) this.skills.add('combat', 1);
+        const first = hits[0];
+        if (first.firearm && !first.dry) this.audio.gunshot();
+        else this.audio.cue(first.reload || first.chamber ? 420 : 140, 0.07);
+        this.toast(this.combatToast(first));
+        if (first.bite) this.applyZombieWound(first.hand === 0 ? 'left' : 'right', false);
+        if (!first.reload && !first.chamber && !first.eject && !first.dry) this.skills.add('combat', 1);
       }
       if (!this.combat.holdingFirearm(this.grab)) {
         this.building.update({
@@ -478,6 +503,8 @@ export class Game {
     return {
       x: this._sensePos.x,
       z: this._sensePos.z,
+      y: this._sensePos.y,
+      yaw: this.locomotion.yaw,
       crouching: this.locomotion.crouching,
       sprinting: this.locomotion.sprinting,
       moving: !!(move && move.moving)
@@ -620,6 +647,31 @@ export class Game {
     this.toast('Save imported.');
   }
 
+  applyZombieWound(side, blocked) {
+    const hit = this.combat.armor.resolveHit(side, blocked ? 0.08 : 0.22);
+    if (hit.wounded) this.injuries.wound(side, 'bite', hit.severity);
+    else this.injuries.wound(side, 'bruise', hit.severity);
+    this.infection.expose(blocked || hit.blocked ? 0.05 : 0.18);
+    this.survival.health = Math.max(0.1, this.survival.health - (blocked || hit.blocked ? 0.03 : 0.08));
+    this.combat.haptics.pulse(side, blocked || hit.blocked ? 0.3 : 0.7, 50);
+    this.toast(hit.blocked || blocked ? 'Attack turned by guard or armour.' : `Hit by a shambler (${this.playerHits}).`);
+  }
+
+  combatToast(hit) {
+    if (hit.reload) return `Magazine seated (${hit.ammo}).`;
+    if (hit.chamber) return 'Round chambered.';
+    if (hit.eject) return 'Magazine out.';
+    if (hit.dry) return 'Empty or not chambered.';
+    if (hit.firearm && hit.hit === false) return 'No target.';
+    if (hit.firearm) return hit.zone === 'head' ? 'Head shot.' : 'Hit.';
+    if (hit.embedded) return 'Blade stuck. Pull it out.';
+    if (hit.pulled) return 'Weapon pulled free.';
+    if (hit.shoveOff) return 'Shoved the shambler off.';
+    if (hit.push) return 'Shoved.';
+    if (hit.zone === 'head') return 'Head hit.';
+    return 'Hit.';
+  }
+
   handleDeath() {
     if (this.death.dead) return;
     if (this.death.settings.mode === 'permanent') {
@@ -659,12 +711,65 @@ export class Game {
         containers: game.world.containers.containers.length,
         doors: game.world.chunks.doors.length
       }),
+      placeCombatTarget: (ahead = 1.15) => {
+        const z = game.zombies.zombies.find((s) => s.state !== 'dead') || game.zombies.zombies[0];
+        if (!z) return null;
+        game.camera.getWorldPosition(game._sensePos);
+        const look = game.camera.getWorldDirection(new THREE.Vector3());
+        z.x = game._sensePos.x + look.x * ahead;
+        z.z = game._sensePos.z + look.z * ahead;
+        z.y = terrainHeight(z.x, z.z);
+        z.yaw = Math.atan2(game._sensePos.x - z.x, game._sensePos.z - z.z);
+        z.health = 3;
+        z.state = 'idle';
+        z.desiredAnim = 'idle';
+        game.hunt = true;
+        game.zombies.setHunt(true);
+        return { id: z.id, x: z.x, z: z.z, health: z.health, state: z.state };
+      },
+      forceGrapple: () => {
+        const z = game.zombies.zombies.find((s) => s.state !== 'dead');
+        if (!z) return null;
+        return game.combat.grapple.tryStart({ zombie: z, side: 'right' }, game.player.rig.position, game.grab);
+      },
+      holdItem: (type, hand = 1) => {
+        const item = game.inventory.records.find((i) => i.type === type && !i.broken);
+        if (!item) return null;
+        if (item.stored && game.inventory.slots) game.inventory.slots.detach(item);
+        item.stored = false;
+        item.holstered = false;
+        const other = hand === 0 ? 1 : 0;
+        if (game.grab.held[hand]) game.grab.release(hand);
+        game.player.handWorldPosition(hand, game.renderer.xr.isPresenting, game._sensePos);
+        item.mesh.position.copy(game._sensePos);
+        item.mesh.userData.heldBy = hand;
+        item.mesh.userData.velocity.set(0, 0, 0);
+        game.grab.held[hand] = item.mesh;
+        if (item.mesh.parent !== game.scene) game.scene.attach(item.mesh);
+        return { type, hand, other };
+      },
+      forceHorde: () => {
+        game.hunt = true;
+        game.zombies.setHunt(true);
+        game.camera.getWorldPosition(game._sensePos);
+        game.combat.horde.roamTimer = 0;
+        game.combat.horde.beginRoam(game.zombies.zombies, { x: game._sensePos.x, z: game._sensePos.z });
+        return game.combat.horde.event;
+      },
       combatStats: () => ({
         ammo: game.combat.firearm.ammo,
         reserve: game.combat.firearm.reserve,
         condition: game.combat.firearm.condition,
+        chambered: game.combat.firearm.chambered,
+        magIn: game.combat.firearm.magIn,
         armor: { ...game.combat.armor.slots },
-        twoHand: game.combat.twoHanded(game.grab)
+        twoHand: game.combat.twoHanded(game.grab),
+        stamina: game.locomotion.stamina,
+        embedded: !!game.combat.stabbing.embed,
+        grappling: !!game.combat.grapple.active,
+        lastHits: game.combat.lastHits,
+        haptics: game.combat.haptics.last.slice(),
+        horde: { ...game.combat.horde.stats, event: !!game.combat.horde.event, attract: game.combat.horde.attract }
       }),
       buildStats: () => ({
         pieces: game.building.fortification.boards.length,

@@ -51,6 +51,7 @@ export class PhysicalGrab {
           this.tryGrab(i, this._pos, player, presenting);
         }
         if (this.held[i]) {
+          if (this.held[i].userData.embedded) continue;
           if (this.held[i].parent !== this.scene) this.scene.attach(this.held[i]);
           this.held[i].position.copy(this._pos);
           if (player.handWorldQuaternion) {
@@ -115,10 +116,16 @@ export class PhysicalGrab {
       }
     }
 
+    if (this.holsters && this.inventory?.slots) {
+      const drawn = this.holsters.tryDraw(handIndex, handPos, this, this.inventory.slots);
+      if (drawn) return;
+    }
+
     let best = null;
     let bestD = PLAYER.grabRadius + 0.2;
     for (const prop of this.props) {
       if (prop.userData.heldBy >= 0) continue;
+      if (prop.userData.embedded) continue;
       if (prop.userData.item && prop.userData.item.stored) continue;
       prop.getWorldPosition(this._pos);
       const d = this._pos.distanceTo(handPos);

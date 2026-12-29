@@ -61,6 +61,8 @@ export class ZombieManager {
     this.lastHits = [];
     this.qualityCap = 40;
     this.worldPop = false;
+    this.horde = null;
+    this.fortification = null;
   }
 
   setHunt(enabled) {
@@ -136,6 +138,7 @@ export class ZombieManager {
 
     this.rebuildGrid();
     if (this.ai.hunt) this.population.update(dt, this.zombies, sense);
+    if (this.horde) this.horde.update(dt, this.zombies, sense, this.fortification, this.ai.hunt);
 
     this.renderer.beginFrame();
     const triangleFor = (zombie, lod) => {

@@ -19,6 +19,7 @@ const DEFS = {
   axe: { mass: 1.6, volume: 2, color: 0x4a4038, size: [0.1, 0.04, 0.7], radius: 0.28 },
   pan: { mass: 1.0, volume: 1, color: 0x3a3a3a, size: [0.28, 0.06, 0.28], radius: 0.18 },
   pistol: { mass: 0.8, volume: 1, color: 0x2c2e2c, size: [0.05, 0.12, 0.22], radius: 0.14 },
+  knife: { mass: 0.28, volume: 1, color: 0x8a8e92, size: [0.03, 0.02, 0.28], radius: 0.12 },
   magazine: { mass: 0.18, volume: 1, color: 0x3a3c38, size: [0.04, 0.1, 0.06], radius: 0.08, ammo: 6 },
   ammo: { mass: 0.22, volume: 1, color: 0x5a4a28, size: [0.1, 0.05, 0.08], radius: 0.09, ammo: 6 },
   saw: { mass: 0.7, volume: 1, color: 0x8a8a82, size: [0.04, 0.08, 0.5], radius: 0.22 },

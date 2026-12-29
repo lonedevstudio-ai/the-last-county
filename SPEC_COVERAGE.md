@@ -211,13 +211,13 @@ Browser-only limits are marked **done** when the closest feasible implementation
 | Bullet | Status |
 | --- | --- |
 | Melee, firearms, improvised, defensive, environmental | done |
-| Physical swings, velocity impact, weapon weight | done |
+| Physical swings, velocity impact, weapon weight | done — stamina-limited swings; Quest 3 emulator verified, headset unverified |
 | Two-handed grip | done |
-| Durability, stagger, knockdown | done |
-| Physical blocking and pushing | done |
-| Bats, hammers, crowbars, shovels, axes, planks, pans, tools | done |
-| Fictional firearm handling | done |
-| Ammo, reload interaction, recoil, sound, condition, storage | done |
+| Durability, stagger, knockdown | done — hit zone and knockback reactions |
+| Physical blocking and pushing | done — includes shove-off from a grab |
+| Bats, hammers, crowbars, shovels, axes, planks, pans, tools | done — knife added for stabbing |
+| Fictional firearm handling | done — magazine, chamber, recoil, haptics |
+| Ammo, reload interaction, recoil, sound, condition, storage | done — physical mag insert and holsters |
 | Scarce firearms | done |
 | VR responsiveness over heavy physics | done |
 

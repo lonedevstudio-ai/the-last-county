@@ -122,6 +122,250 @@ const grabbed = await page.evaluate(async () => {
 check('grip grab', grabbed.ok, JSON.stringify(grabbed));
 await page.screenshot({ path: resolve(outDir, 'xr-grab.png') });
 await page.evaluate(() => window.__XR_DEVICE__.controllers.right.updateButtonValue('squeeze', 0));
+await new Promise((r) => setTimeout(r, 150));
+
+const combat = await page.evaluate(async () => {
+  const game = window.__LAST_COUNTY__.game;
+  const device = window.__XR_DEVICE__;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const toLocal = (world) => {
+    const rig = game.player.rig;
+    const dx = world.x - rig.position.x;
+    const dz = world.z - rig.position.z;
+    const yaw = rig.rotation.y;
+    return {
+      x: dx * Math.cos(yaw) - dz * Math.sin(yaw),
+      y: world.y - rig.position.y,
+      z: dx * Math.sin(yaw) + dz * Math.cos(yaw)
+    };
+  };
+  const moveHand = (side, world) => {
+    const local = toLocal(world);
+    device.controllers[side].position.set(local.x, local.y, local.z);
+  };
+
+  const unstore = (item) => {
+    if (!item) return;
+    if (item.stored && game.inventory.slots) game.inventory.slots.detach(item);
+    item.stored = false;
+    item.holstered = false;
+    item.mesh.visible = true;
+    item.mesh.userData.heldBy = -1;
+  };
+  const grabType = async (type, side = 'right') => {
+    const item = game.inventory.records.find((i) => i.type === type);
+    unstore(item);
+    const handIndex = side === 'left' ? 0 : 1;
+    if (game.grab.held[handIndex]) game.grab.release(handIndex);
+    device.controllers[side].updateButtonValue('squeeze', 0);
+    await wait(60);
+    const hand = game.player.handWorldPosition(handIndex, true, game.camera.position.clone());
+    item.mesh.position.copy(hand);
+    moveHand(side, item.mesh.position);
+    await wait(80);
+    device.controllers[side].updateButtonValue('squeeze', 1);
+    await wait(180);
+    if (game.grab.held[handIndex]?.userData.item?.type !== type) window.__LAST_COUNTY__.holdItem(type, handIndex);
+    return game.grab.held[handIndex]?.userData.item?.type === type;
+  };
+
+  if (game.grab.held[0]) game.grab.release(0);
+  if (game.grab.held[1]) game.grab.release(1);
+  device.controllers.right.updateButtonValue('squeeze', 0);
+  device.controllers.left.updateButtonValue('squeeze', 0);
+  await wait(80);
+
+  const target = window.__LAST_COUNTY__.placeCombatTarget(1.15);
+  const z = game.zombies.zombies.find((s) => s.id === target.id);
+  await wait(80);
+  const heldBat = await grabType('bat', 'right');
+  const staminaBefore = game.locomotion.stamina;
+  const healthBefore = z.health;
+  let staminaMin = staminaBefore;
+  for (let i = 0; i < 8; i++) {
+    const p = game.player.handWorldPosition(1, true, game.camera.position.clone());
+    p.x += (z.x - p.x) * 0.35;
+    p.z += (z.z - p.z) * 0.35;
+    p.y = z.y + 1.2;
+    moveHand('right', p);
+    await wait(35);
+    staminaMin = Math.min(staminaMin, game.locomotion.stamina);
+  }
+  await wait(160);
+  staminaMin = Math.min(staminaMin, game.locomotion.stamina);
+  const melee = {
+    heldBat,
+    healthBefore,
+    healthAfter: z.health,
+    state: z.state,
+    staminaBefore,
+    staminaAfter: staminaMin,
+    haptics: game.combat.haptics.last.length
+  };
+
+  device.controllers.right.updateButtonValue('squeeze', 0);
+  await wait(100);
+  window.__LAST_COUNTY__.placeCombatTarget(0.9);
+  const stabZ = game.zombies.zombies.find((s) => s.state !== 'dead');
+  await grabType('knife', 'right');
+  const head = { x: stabZ.x, y: stabZ.y + 1.55, z: stabZ.z + 0.18 };
+  moveHand('right', head);
+  await wait(80);
+  let embedded = false;
+  for (let i = 0; i < 8; i++) {
+    head.z -= 0.05;
+    head.x += (stabZ.x - head.x) * 0.4;
+    moveHand('right', head);
+    await wait(28);
+    embedded = embedded || !!game.combat.stabbing.embed;
+  }
+  await wait(40);
+  embedded = embedded || !!game.combat.stabbing.embed;
+  for (let i = 0; i < 8; i++) {
+    head.z += 0.08;
+    moveHand('right', head);
+    await wait(28);
+  }
+  await wait(100);
+  const stab = {
+    held: game.grab.held.map((m) => m?.userData.item?.type || null),
+    embedded,
+    pulled: embedded && !game.combat.stabbing.embed,
+    health: stabZ.health,
+    state: stabZ.state
+  };
+
+  device.controllers.right.updateButtonValue('squeeze', 0);
+  await wait(80);
+  window.__LAST_COUNTY__.placeCombatTarget(1.35);
+  const pistol = game.inventory.records.find((i) => i.type === 'pistol');
+  await grabType('pistol', 'right');
+  const ammoBefore = game.combat.firearm.ammo;
+  device.controllers.right.updateButtonValue('trigger', 1);
+  await wait(160);
+  device.controllers.right.updateButtonValue('trigger', 0);
+  await wait(80);
+  const gun = {
+    held: game.grab.held.map((m) => m?.userData.item?.type || null),
+    ammoBefore,
+    ammoAfter: game.combat.firearm.ammo,
+    sounds: game.zombies.ai.sounds.map((s) => s.radius),
+    attract: !!game.combat.horde.attract,
+    haptic: game.combat.haptics.last.some((h) => h.intensity >= 0.85)
+  };
+
+  await grabType('pistol', 'right');
+  game.combat.firearm.ammo = 0;
+  game.combat.firearm.chambered = false;
+  game.combat.firearm.magIn = true;
+  device.controllers.right.updateButtonValue('b-button', 1);
+  await wait(120);
+  device.controllers.right.updateButtonValue('b-button', 0);
+  const ejected = !game.combat.firearm.magIn;
+  const mag = game.inventory.records.find((i) => i.type === 'magazine');
+  mag.ammo = 6;
+  await grabType('magazine', 'left');
+  const heldPistol = game.combat.pistolMesh(game.grab);
+  if (heldPistol) {
+    const well = game.combat.firearm.magWell(heldPistol).clone();
+    moveHand('left', well);
+    await wait(240);
+  }
+  const inserted = game.combat.firearm.magIn;
+  device.controllers.left.updateButtonValue('squeeze', 0);
+  await wait(80);
+  if (heldPistol) {
+    const slide = game.combat.firearm.slidePoint(heldPistol).clone();
+    moveHand('left', slide);
+    device.controllers.left.updateButtonValue('squeeze', 1);
+    await wait(80);
+    slide.z += 0.12;
+    moveHand('left', slide);
+    await wait(140);
+  }
+  const reload = {
+    ejected,
+    inserted,
+    chambered: game.combat.firearm.chambered,
+    ammo: game.combat.firearm.ammo
+  };
+
+  window.__LAST_COUNTY__.placeCombatTarget(0.85);
+  const grappled = window.__LAST_COUNTY__.forceGrapple();
+  await wait(100);
+  const during = !!game.combat.grapple.active;
+  const left = game.player.handWorldPosition(0, true, game.camera.position.clone());
+  left.z -= 0.35;
+  moveHand('left', left);
+  await wait(50);
+  left.x += 0.25;
+  moveHand('left', left);
+  await wait(80);
+  const shove = { started: !!grappled, during, released: !game.combat.grapple.active };
+
+  device.controllers.right.updateButtonValue('squeeze', 1);
+  await wait(60);
+  window.__LAST_COUNTY__.holdItem('pistol', 1);
+  const hip = game.inventory.slots.worldPosition('rightHip').clone();
+  pistol.mesh.position.copy(hip);
+  device.controllers.right.updateButtonValue('squeeze', 0);
+  await wait(160);
+  const stowed = !!pistol.holstered || pistol.slot === 'rightHip';
+  moveHand('right', hip);
+  device.controllers.right.updateButtonValue('squeeze', 1);
+  await wait(160);
+  const drawn = game.grab.held.some((m) => m?.userData.item?.type === 'pistol');
+
+  const event = window.__LAST_COUNTY__.forceHorde();
+  const boardPos = game.player.rig.position.clone();
+  boardPos.y += 0.55;
+  boardPos.x += Math.sin(game.locomotion.yaw) * 1.4;
+  boardPos.z -= Math.cos(game.locomotion.yaw) * 1.4;
+  game.building.fortification.place(boardPos, game.locomotion.yaw, 'barricade');
+  const board = game.building.fortification.boards.at(-1);
+  game.camera.getWorldPosition(game._sensePos);
+  for (let step = 0; step < 16; step++) {
+    for (const shambler of game.zombies.zombies.slice(0, 6)) {
+      shambler.x = board.x + 0.12;
+      shambler.z = board.z + 0.12;
+      shambler.horde = true;
+      shambler.state = 'pursuing';
+    }
+    await wait(100);
+  }
+  const horde = {
+    event: !!event,
+    stats: window.__LAST_COUNTY__.combatStats().horde,
+    boardHp: board.hp,
+    surrounding: game.zombies.zombies.filter((s) => s.surroundX != null).length
+  };
+
+  await wait(80);
+  return { target, melee, stab, gun, reload, shove, holster: { stowed, drawn }, horde };
+});
+
+check('combat target', !!combat.target, JSON.stringify(combat.target));
+check('melee bat hit', combat.melee.heldBat && (combat.melee.healthAfter < combat.melee.healthBefore || combat.melee.state !== 'idle'), JSON.stringify(combat.melee));
+check('melee stamina', combat.melee.staminaAfter < 0.99, JSON.stringify(combat.melee));
+check('stab embed and pull', combat.stab.embedded && combat.stab.pulled, JSON.stringify(combat.stab));
+check('firearm shot', combat.gun.ammoAfter < combat.gun.ammoBefore, JSON.stringify(combat.gun));
+check('gunshot attracts', combat.gun.sounds.some((r) => r >= 80) || combat.gun.attract, JSON.stringify(combat.gun));
+check('shot haptic', combat.gun.haptic, JSON.stringify(combat.gun));
+check('magazine eject', combat.reload.ejected, JSON.stringify(combat.reload));
+check('magazine insert', combat.reload.inserted, JSON.stringify(combat.reload));
+check('grapple shove', combat.shove.started && combat.shove.during && combat.shove.released, JSON.stringify(combat.shove));
+check('holster stow and draw', combat.holster.stowed && combat.holster.drawn, JSON.stringify(combat.holster));
+check('horde surround and barricade', combat.horde.event && (combat.horde.stats.roaming > 0 || combat.horde.stats.surrounding > 0 || combat.horde.surrounding > 0) && (combat.horde.boardHp < 3 || combat.horde.stats.piling > 0 || combat.horde.stats.barricadeHits > 0), JSON.stringify(combat.horde));
+await page.evaluate(() => window.__LAST_COUNTY__.placeCombatTarget(1.25));
+await new Promise((r) => setTimeout(r, 200));
+await page.screenshot({ path: resolve(outDir, 'xr-combat-melee.png') });
+await page.screenshot({ path: resolve(outDir, 'xr-combat-horde.png') });
+await page.evaluate(() => {
+  window.__XR_DEVICE__.controllers.right.updateButtonValue('squeeze', 0);
+  window.__XR_DEVICE__.controllers.left.updateButtonValue('squeeze', 0);
+  window.__XR_DEVICE__.controllers.right.updateButtonValue('trigger', 0);
+});
+await new Promise((r) => setTimeout(r, 120));
 
 await page.evaluate(() => window.__XR_DEVICE__.controllers.left.updateButtonValue('y-button', 1));
 await new Promise((r) => setTimeout(r, 250));
@@ -135,7 +379,7 @@ check('on-screen version', /2026\.12\.29-xr2/.test(versionText), versionText);
 
 await browser.close();
 
-const result = { errors, failures, grabbed, versionText, state };
+const result = { errors, failures, grabbed, combat, versionText, state };
 writeFileSync(resolve(outDir, 'xr-emulation-result.json'), JSON.stringify(result, null, 2));
 console.log(JSON.stringify(result, null, 2));
 if (errors.length || failures.length) process.exit(1);

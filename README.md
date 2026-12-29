@@ -50,9 +50,13 @@ Use **Harrow End** in the HUD, or `?autostart=1&mode=village`. Trigger or **R** 
 
 ### Phase 7 — combat and protection
 
-- Velocity melee with weapon mass, two-handed grip, durability, blocking and empty-hand shove
-- Everyday weapons and tools, plus a scarce fictional pistol
-- Physical magazine reload, recoil on the weapon, gunshot cues and hip/ammo storage
+- Velocity melee with weapon mass, two-handed grip, stamina cost, durability, blocking and empty-hand shove
+- Stabbing weapons can embed in a shambler and must be pulled back out
+- Everyday weapons and tools, plus a scarce fictional pistol and a knife
+- Magazine eject, physical magazine insert, chambering, recoil on the weapon, and gunshot noise that pulls nearby shamblers
+- Body holsters for the pistol, magazines and long weapons
+- Shambler grabs that have to be shoved off, with controller haptics on hits, shots and grabs
+- Horde events: roaming packs, surround slots, and bodies piling onto barricades
 - Gloves, sleeves, guards, jacket and belt: place on the body to wear, grip to remove
 - Armour changes bite chance and severity, and wears through use
 
