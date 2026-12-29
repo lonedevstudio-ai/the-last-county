@@ -158,6 +158,7 @@ Useful URLs:
 - `?debug=1&autostart=1&mode=courtyard&count=40` — courtyard crowd test
 - `?debug=1&autostart=1&mode=lineup` — six appearances
 - `tests/xr-session.html` — Quest 3 emulator page for `node tests/xr-emulation.mjs`
+- `node tests/xr-zombie-closeups.mjs` — Quest 3 VR close-ups of shambler LOD and animations
 
 ## Testing checklist (specification section 36, Phases 1–2)
 

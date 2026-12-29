@@ -119,8 +119,11 @@ export class CrowdRenderer {
     this.bindEuler = new THREE.Euler(0, 0, 0, 'XYZ');
     this.instanceMatrix = new THREE.Matrix4();
     this.quat = new THREE.Quaternion();
+    this.yawQuat = new THREE.Quaternion();
+    this.pitchQuat = new THREE.Quaternion();
     this.pos = new THREE.Vector3();
     this.scl = new THREE.Vector3(1, 1, 1);
+    this.pitchAxis = new THREE.Vector3(1, 0, 0);
     this.lodCounts = [0, 0, 0];
 
     for (let a = 0; a < APPEARANCES.length; a++) {
@@ -185,7 +188,9 @@ export class CrowdRenderer {
     if (i >= MAX_ZOMBIES) return;
     this.writeBones(zombie, boneRow);
     this.pos.set(zombie.x, zombie.y, zombie.z);
-    this.quat.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, zombie.yaw);
+    this.yawQuat.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, zombie.yaw);
+    this.pitchQuat.setFromAxisAngle(this.pitchAxis, zombie.rootPitch || 0);
+    this.quat.copy(this.yawQuat).multiply(this.pitchQuat);
     this.instanceMatrix.compose(this.pos, this.quat, this.scl);
     slot.mesh.setMatrixAt(i, this.instanceMatrix);
     slot.boneRow.array[i] = boneRow;

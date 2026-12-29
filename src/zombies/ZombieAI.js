@@ -116,9 +116,14 @@ export class ZombieAI {
     const dist = Math.hypot(sense.x - zombie.x, sense.z - zombie.z);
     if (zombie.state === 'attacking') {
       zombie.desiredAnim = zombie.attackSide === 'left' ? ANIM.leftSwipe : ANIM.rightSwipe;
+      this.faceToward(zombie, sense.x, sense.z, dt, 7.5);
       const clip = zombie.desiredAnim;
+      const u = zombie.animTime / Math.max(0.001, clipDuration(clip, appearance));
+      if (u > 0.22 && u < 0.62 && dist > 0.85) {
+        this.navigation.steerToward(zombie, sense.x, sense.z, 1.15 * zombie.appearanceTiming, dt);
+      }
       let hit = null;
-      if (!zombie.attackHit && attackHitActive(clip, zombie.animTime, appearance) && dist < 1.55) {
+      if (!zombie.attackHit && attackHitActive(clip, zombie.animTime, appearance) && dist < 1.7) {
         zombie.attackHit = true;
         hit = { zombie, side: zombie.attackSide };
       }
@@ -129,24 +134,27 @@ export class ZombieAI {
       return hit;
     }
 
-    if (seen && dist < 1.45) {
+    if (seen && dist < 1.55) {
       this.setState(zombie, 'attacking');
       zombie.attackHit = false;
       zombie.animTime = 0;
       zombie.desiredAnim = zombie.attackSide === 'left' ? ANIM.leftSwipe : ANIM.rightSwipe;
+      this.faceToward(zombie, sense.x, sense.z, dt, 10);
       return null;
     }
 
     if (seen) {
       this.setState(zombie, 'pursuing');
       zombie.desiredAnim = ANIM.fastShamble;
+      this.faceToward(zombie, sense.x, sense.z, dt, 5.5);
+      const lunge = dist < 3.2 ? 1.28 : 1;
       const tx = zombie.surroundX ?? sense.x;
       const tz = zombie.surroundZ ?? sense.z;
       const slotDist = Math.hypot(tx - zombie.x, tz - zombie.z);
       if (zombie.surroundX != null && slotDist > 0.45 && dist > 1.7) {
         this.navigation.steerToward(zombie, tx, tz, 0.95 * zombie.appearanceTiming, dt);
       } else {
-        this.navigation.steerToward(zombie, sense.x, sense.z, 0.95 * zombie.appearanceTiming, dt);
+        this.navigation.steerToward(zombie, sense.x, sense.z, 0.95 * lunge * zombie.appearanceTiming, dt);
       }
       return null;
     }
@@ -191,6 +199,14 @@ export class ZombieAI {
     if (zombie.state === state) return;
     zombie.state = state;
     zombie.stateTime = 0;
+  }
+
+  faceToward(zombie, x, z, dt, rate) {
+    const facing = Math.atan2(x - zombie.x, z - zombie.z);
+    let diff = facing - zombie.yaw;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    zombie.yaw += diff * Math.min(1, rate * dt);
   }
 
   canSee(zombie, sense) {
