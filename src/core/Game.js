@@ -267,6 +267,17 @@ export class Game {
         this.zombies.reactNearest(sense.x, sense.z, 2);
         this.input.keys.delete('KeyG');
       }
+      const triggerShot = this.input.keys.has('KeyV') || (this.input.right.trigger > 0.85 && !this.grab.held[1]);
+      if (this.input.keys.has('KeyV')) this.input.keys.delete('KeyV');
+      const hits = this.combat.update(
+        dt,
+        this.grab,
+        this.zombies.zombies,
+        (zombie, force) => this.zombies.ai.react(zombie, force),
+        cam,
+        triggerShot
+      );
+      if (hits.length) this.toast(hits[0].hit === false ? 'No target.' : 'Hit.');
       this.survival.stamina = this.locomotion.stamina;
       this.survival.update(dt, !!(move && move.moving), this.locomotion.sprinting, this.locomotion.crouching);
       this.injuries.update(dt);
