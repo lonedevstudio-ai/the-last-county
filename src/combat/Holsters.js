@@ -9,7 +9,9 @@ const HOLSTERS = {
   axe: { slot: 'leftShoulder', radius: 0.32 },
   crowbar: { slot: 'leftHip', radius: 0.28 },
   hammer: { slot: 'leftHip', radius: 0.26 },
-  pipe: { slot: 'leftShoulder', radius: 0.3 }
+  pipe: { slot: 'leftShoulder', radius: 0.3 },
+  rifle: { slot: 'leftShoulder', radius: 0.34 },
+  shovel: { slot: 'leftShoulder', radius: 0.32 }
 };
 
 /**

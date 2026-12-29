@@ -340,8 +340,61 @@ const combat = await page.evaluate(async () => {
     surrounding: game.zombies.zombies.filter((s) => s.surroundX != null).length
   };
 
+  const variety = window.__LAST_COUNTY__.combatStats().weapons;
+  const needed = ['bat', 'hammer', 'crowbar', 'shovel', 'axe', 'plank', 'pan', 'brick', 'bottle', 'knife', 'chair', 'rifle', 'torch'];
+  if (!game.inventory.records.find((i) => i.type === 'rifle')) {
+    game.inventory.spawn('rifle', { x: game.player.rig.position.x + 0.4, y: game.player.rig.position.y + 0.9, z: game.player.rig.position.z });
+  }
+  window.__LAST_COUNTY__.placeCombatTarget(1.05);
+  const wearZ = game.zombies.zombies.find((s) => s.state !== 'dead');
+  await grabType('bottle', 'right');
+  const bottle = game.inventory.records.find((i) => i.type === 'bottle');
+  for (let i = 0; i < 6; i++) {
+    const p = game.player.handWorldPosition(1, true, game.camera.position.clone());
+    p.x += (wearZ.x - p.x) * 0.4;
+    p.z += (wearZ.z - p.z) * 0.4;
+    p.y = wearZ.y + 1.2;
+    moveHand('right', p);
+    await wait(35);
+  }
+  await wait(120);
+  const bottleBroken = !!bottle.broken;
+  window.__LAST_COUNTY__.placeCombatTarget(1.05);
+  const plankZ = game.zombies.zombies.find((s) => s.state !== 'dead');
+  await grabType('plank', 'right');
+  const plank = game.inventory.records.find((i) => i.type === 'plank');
+  plank.durability = 0.12;
+  const healthBeforeBreak = plankZ.health;
+  for (let i = 0; i < 6; i++) {
+    const p = game.player.handWorldPosition(1, true, game.camera.position.clone());
+    p.x += (plankZ.x - p.x) * 0.4;
+    p.z += (plankZ.z - p.z) * 0.4;
+    p.y = plankZ.y + 1.15;
+    moveHand('right', p);
+    await wait(35);
+  }
+  await wait(120);
+  const afterBreakHealth = plankZ.health;
+  for (let i = 0; i < 6; i++) {
+    const p = game.player.handWorldPosition(1, true, game.camera.position.clone());
+    p.x += (plankZ.x - p.x) * 0.4;
+    p.z += (plankZ.z - p.z) * 0.4;
+    moveHand('right', p);
+    await wait(35);
+  }
   await wait(80);
-  return { target, melee, stab, gun, reload, shove, holster: { stowed, drawn }, horde };
+  const durability = {
+    varietyOk: needed.every((type) => variety.includes(type)),
+    variety,
+    bottleBroken,
+    plankBroken: !!plank.broken,
+    plankStage: game.combat.melee.wearStage(plank),
+    hitWhileBreaking: afterBreakHealth < healthBeforeBreak,
+    noHitAfterBreak: plankZ.health === afterBreakHealth || plankZ.state === 'dead'
+  };
+
+  await wait(80);
+  return { target, melee, stab, gun, reload, shove, holster: { stowed, drawn }, horde, durability };
 });
 
 check('combat target', !!combat.target, JSON.stringify(combat.target));
@@ -356,6 +409,10 @@ check('magazine insert', combat.reload.inserted, JSON.stringify(combat.reload));
 check('grapple shove', combat.shove.started && combat.shove.during && combat.shove.released, JSON.stringify(combat.shove));
 check('holster stow and draw', combat.holster.stowed && combat.holster.drawn, JSON.stringify(combat.holster));
 check('horde surround and barricade', combat.horde.event && (combat.horde.stats.roaming > 0 || combat.horde.stats.surrounding > 0 || combat.horde.surrounding > 0) && (combat.horde.boardHp < 3 || combat.horde.stats.piling > 0 || combat.horde.stats.barricadeHits > 0), JSON.stringify(combat.horde));
+check('weapon variety', combat.durability.varietyOk, JSON.stringify(combat.durability.variety));
+check('bottle shatters', combat.durability.bottleBroken, JSON.stringify(combat.durability));
+check('weapon breaks', combat.durability.plankBroken && combat.durability.plankStage === 'broken', JSON.stringify(combat.durability));
+check('broken weapon stops hitting', combat.durability.noHitAfterBreak, JSON.stringify(combat.durability));
 await page.evaluate(() => window.__LAST_COUNTY__.placeCombatTarget(1.25));
 await new Promise((r) => setTimeout(r, 200));
 await page.screenshot({ path: resolve(outDir, 'xr-combat-melee.png') });

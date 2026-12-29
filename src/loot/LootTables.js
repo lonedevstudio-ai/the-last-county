@@ -5,7 +5,9 @@ export const LootTables = {
     { type: 'can', label: 'Tin of soup' },
     { type: 'bottle', label: 'Cordial bottle' },
     { type: 'torch', label: 'Kitchen torch' },
-    { type: 'hammer', label: 'Claw hammer' }
+    { type: 'hammer', label: 'Claw hammer' },
+    { type: 'pan', label: 'Frying pan' },
+    { type: 'knife', label: 'Kitchen knife' }
   ],
   shop: [
     { type: 'ration', label: 'Crackers' },
@@ -38,7 +40,8 @@ export const LootTables = {
     { type: 'guards', label: 'Forearm guards' },
     { type: 'jacket', label: 'Protective jacket' },
     { type: 'ammo', label: 'Scarce ammunition' },
-    { type: 'magazine', label: 'Spare magazine' }
+    { type: 'magazine', label: 'Spare magazine' },
+    { type: 'rifle', label: 'Scarce service rifle' }
   ],
   farm: [
     { type: 'seeds', label: 'Seed packet' },

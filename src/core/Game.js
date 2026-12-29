@@ -668,6 +668,9 @@ export class Game {
     if (hit.pulled) return 'Weapon pulled free.';
     if (hit.shoveOff) return 'Shoved the shambler off.';
     if (hit.push) return 'Shoved.';
+    if (hit.shattered) return 'The bottle shattered.';
+    if (hit.broken) return 'The weapon broke.';
+    if (hit.wearStage === 'critical') return 'The weapon is about to fail.';
     if (hit.zone === 'head') return 'Head hit.';
     return 'Hit.';
   }
@@ -769,7 +772,14 @@ export class Game {
         grappling: !!game.combat.grapple.active,
         lastHits: game.combat.lastHits,
         haptics: game.combat.haptics.last.slice(),
-        horde: { ...game.combat.horde.stats, event: !!game.combat.horde.event, attract: game.combat.horde.attract }
+        horde: { ...game.combat.horde.stats, event: !!game.combat.horde.event, attract: game.combat.horde.attract },
+        weapons: Object.keys(game.combat.melee.weapons),
+        heldDurability: game.grab.held.map((mesh) => mesh?.userData.item ? {
+          type: mesh.userData.item.type,
+          durability: mesh.userData.item.durability,
+          broken: !!mesh.userData.item.broken,
+          stage: game.combat.melee.wearStage(mesh.userData.item)
+        } : null)
       }),
       buildStats: () => ({
         pieces: game.building.fortification.boards.length,
