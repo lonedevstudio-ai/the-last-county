@@ -113,6 +113,7 @@ export class Game {
     this.bindUi();
     this.bindMobile();
     this.assets.markReady();
+    this.assets.loadCharacterManifest();
     this.menu.setStatus(this.xr.supported
       ? 'Ready. Enter the courtyard, or Enter VR on a Quest headset.'
       : 'Ready in desktop/mobile preview. Enter VR needs a WebXR headset browser.');
@@ -280,9 +281,16 @@ export class Game {
       this.player.applyCalibration(this.calibration);
       this.player.update(dt, this.input, this.locomotion, presenting);
       this.input.useConsumed = false;
+      this.grab.gripScale = [this.injuries.gripScale('left'), this.injuries.gripScale('right')];
+      this.grab.combatScale = [this.injuries.combatScale('left'), this.injuries.combatScale('right')];
+      this.player.collideHands(presenting, this.grab.props);
+      for (const mesh of this.world.chunks.furniture || []) {
+        if (!this.grab.props.includes(mesh)) this.grab.addProp(mesh, 0.28);
+      }
       this.grab.update(dt, this.input, this.player, presenting);
       this.inventory.update(dt, this.input, this.player, presenting);
       this.locomotion.carryMass = this.inventory.carryMass();
+      this.locomotion.skillBonus = this.skills.bonus('stamina');
       const cam = presenting ? this.renderer.xr.getCamera() : this.camera;
       const sense = this.makeSense(cam, move);
       this._soundTimer += dt;
@@ -326,6 +334,7 @@ export class Game {
         if (hits[0].firearm) this.audio.gunshot();
         else this.audio.cue(hits[0].reload ? 420 : 140, 0.07);
         this.toast(hits[0].reload ? `Reloaded (${hits[0].ammo}).` : hits[0].hit === false ? 'No target.' : hits[0].push ? 'Shoved.' : 'Hit.');
+        if (!hits[0].reload) this.skills.add('combat', 1);
       }
       if (!this.combat.holdingFirearm(this.grab)) {
         this.building.update({
@@ -336,7 +345,16 @@ export class Game {
           player: this.player,
           presenting,
           yaw: this.locomotion.yaw,
-          toast: (msg) => this.toast(msg),
+          toast: (msg) => {
+            this.toast(msg);
+            if (/Crafted|Sawed|completed|Planted|Harvested/.test(msg)) {
+              this.skills.add(/Crafted/.test(msg) ? 'crafting' : /Sawed|completed/.test(msg) ? 'construction' : 'gathering', 1);
+            }
+            if (/Slept/.test(msg)) {
+              this.world.dayNight.timeOfDay = (this.world.dayNight.timeOfDay + 0.28) % 1;
+              this.skills.add('survival', 1);
+            }
+          },
           world: this.world,
           audio: this.audio,
           survival: this.survival,
@@ -348,6 +366,7 @@ export class Game {
         if (treated) {
           this.input.useConsumed = true;
           this.toast(treated.bandaged ? `Bandaged ${treated.bandaged} arm.` : `Infection ${treated.infection}.`);
+          this.skills.add('medical', 1);
         }
       }
       this.survival.stamina = this.locomotion.stamina;
@@ -376,7 +395,7 @@ export class Game {
       this.watch.update(this.survival, this.infection, this.injuries, this.world.dayNight.clockLabel());
       this.quality.adapt(this, this.perf.fps, dt);
       this.world.update(dt, this.player.rig.position);
-      this.audio.updateWorld(dt, this.player.rig.position, this.zombies.zombies, this.world.weather, !!(move && move.moving));
+      this.audio.updateWorld(dt, { x: this.player.rig.position.x, z: this.player.rig.position.z, yaw: this.locomotion.yaw }, this.zombies.zombies, this.world.weather, !!(move && move.moving));
       if (this.world.mode === 'village' || this.world.mode === 'county') {
         this.world.interact.update(this.input, cam, this.world, (msg) => this.toast(msg), this.player, this.inventory, this.grab);
       }

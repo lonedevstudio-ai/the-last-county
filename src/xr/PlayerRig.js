@@ -78,6 +78,20 @@ export class PlayerRig {
     if (this.wraps[1]) this.wraps[1].visible = !!right;
   }
 
+  collideHands(presenting, props) {
+    for (let i = 0; i < 2; i++) {
+      this.handWorldPosition(i, presenting, this._hand);
+      for (const prop of props || []) {
+        if (!prop || prop.userData.heldBy >= 0) continue;
+        const d = this._hand.distanceTo(prop.position);
+        const min = (prop.userData.radius || 0.16) + 0.05;
+        if (d < min && d > 0.0001) {
+          prop.position.addScaledVector(this._hand.clone().sub(prop.position).normalize(), -(min - d));
+        }
+      }
+    }
+  }
+
   applyCalibration(calibration) {
     for (let i = 0; i < 2; i++) {
       const side = i === 0 ? 'left' : 'right';

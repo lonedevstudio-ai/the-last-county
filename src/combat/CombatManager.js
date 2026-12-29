@@ -54,6 +54,7 @@ export class CombatManager {
       const held = grab.held[i];
       if (held) {
         if (held.userData.item?.type === 'pistol') continue;
+        held.userData.combatScale = grab.combatScale?.[i] ?? 1;
         const hit = this.melee.tryHit(held, grab.handVel[i], zombies, (z, force) => this.damage.apply(z, force, react), two);
         if (hit) hits.push(hit);
       } else {

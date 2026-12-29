@@ -77,7 +77,7 @@ export class Melee {
       }
     }
     if (!best) return null;
-    const force = energy > 4.6 || weapon.damage > 1 || twoHanded ? 2 : 1;
+    const force = (energy > 4.6 || weapon.damage > 1 || twoHanded ? 2 : 1) * (heldMesh.userData.combatScale || 1);
     react(best, force);
     this.cooldown = twoHanded ? 0.4 : 0.3;
     if (item) {

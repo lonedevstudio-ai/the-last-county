@@ -17,7 +17,7 @@ export class MedicalInteractions {
   applyHeld(grab, player, presenting, handPos) {
     const held = grab.held.find((mesh) => {
       const type = mesh?.userData.item?.type;
-      return type === 'bandage' || type === 'cloth' || type === 'splint' || type === 'antiseptic';
+      return type === 'bandage' || type === 'cloth' || type === 'splint' || type === 'antiseptic' || type === 'antiviral';
     });
     if (!held) return null;
     const item = held.userData.item;
@@ -32,8 +32,15 @@ export class MedicalInteractions {
       if (this.injuries.left.severity >= this.injuries.right.severity && this.injuries.left.severity > 0) side = 'left';
       else if (this.injuries.right.severity > 0) side = 'right';
     }
+    if (item.type === 'antiviral') {
+      this.infection.treat(0.85);
+      item.stored = true;
+      item.slot = 'consumed';
+      item.mesh.visible = false;
+      return { infection: this.infection.stage };
+    }
     if (item.type === 'antiseptic') {
-      this.infection.treat(0.35);
+      this.infection.treat(0.28);
       item.stored = true;
       item.slot = 'consumed';
       item.mesh.visible = false;

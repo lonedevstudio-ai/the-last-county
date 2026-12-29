@@ -26,7 +26,8 @@ export const LootTables = {
   pharmacy: [
     { type: 'bandage', label: 'Bandage' },
     { type: 'antiseptic', label: 'Antiseptic' },
-    { type: 'cloth', label: 'Dressing pack' }
+    { type: 'cloth', label: 'Dressing pack' },
+    { type: 'antiviral', label: 'Rare infection course' }
   ],
   hospital: [
     { type: 'bandage', label: 'Hospital bandage' },

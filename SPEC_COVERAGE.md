@@ -24,8 +24,8 @@ Browser-only limits are marked **done** when the closest feasible implementation
 | --- | --- |
 | Meta Quest 3, single-player | done |
 | Three.js, JavaScript, HTML, CSS, WebXR, WebGL 2 | done |
-| GLB/glTF where appropriate | done — procedural textured geometry is the feasible path; the owner cannot run Blender |
-| Spatial Web Audio | done — pooled spatial groans, birds, wind, footsteps and weather |
+| GLB/glTF where appropriate | done — GLTFLoader path and character manifest ready; current characters remain procedural |
+| Spatial Web Audio | done — listener-relative pan, threat-direction groans and ambience |
 | IndexedDB persistent world data | done |
 | GitHub Pages, immersive VR, Touch Plus | done |
 | Modular source, async loading, procedural geometry | done |
@@ -74,7 +74,7 @@ Browser-only limits are marked **done** when the closest feasible implementation
 | Drawers, cupboards, wardrobes, search containers | done |
 | Refrigerators, cabinets, windows, climb through windows | done |
 | Pick up everyday objects | done |
-| Move lightweight furniture | done — crates and loose props |
+| Move lightweight furniture | done — house chairs are grabbable |
 | Light switches, torches | done |
 | Barricade doors and windows | done |
 | Store on shelves, place items on surfaces | done |
@@ -121,7 +121,7 @@ Browser-only limits are marked **done** when the closest feasible implementation
 | --- | --- |
 | Full state list | done |
 | Sight and sound, no automatic player knowledge | done |
-| Navigate roads/buildings/doors, avoid walls and overlap | done — local steering, separation and building collision |
+| Navigate roads/buildings/doors, avoid walls and overlap | done — building avoidance, open-door passage and sight blocking |
 | Local navigation, spread AI updates | done |
 
 ## 12. Dynamic zombie population
@@ -137,7 +137,7 @@ Browser-only limits are marked **done** when the closest feasible implementation
 | Bullet | Status |
 | --- | --- |
 | Visible arms/hands, tracked both hands, fingers, IK | done |
-| Elbow/shoulder, wrist, grip poses, hand collision | done — IK elbows/shoulders and grab poses |
+| Elbow/shoulder, wrist, grip poses, hand collision | done — wider elbow poles and hand-prop collision |
 | Height, seated/standing | done |
 | Finger mapping and smoothing | done |
 | Per-hand calibration saved | done |
@@ -167,7 +167,7 @@ Browser-only limits are marked **done** when the closest feasible implementation
 | Bullet | Status |
 | --- | --- |
 | Health, hunger, thirst, stamina, fatigue, infection, carry weight | done |
-| Sleep | done — bed rest |
+| Sleep | done — bed sleep restores fatigue and advances time |
 | Food spoilage, equipment deterioration | done |
 | Configurable rates, physical eat/drink | done |
 
@@ -177,7 +177,7 @@ Browser-only limits are marked **done** when the closest feasible implementation
 | --- | --- |
 | Arms only, independent left/right | done |
 | Cuts, deep wounds, bruising, fractures, bites | done |
-| Grip/combat consequences | done |
+| Grip/combat consequences | done — injury scales grip threshold and melee force |
 | Opposite-hand bandage, visible wrap, recovery | done |
 | Fictional, not real-world instruction | done |
 
@@ -185,7 +185,7 @@ Browser-only limits are marked **done** when the closest feasible implementation
 
 | Bullet | Status |
 | --- | --- |
-| Treatable default, four stages, rare treatment | done |
+| Treatable default, four stages, rare treatment | done — antiviral course is rare pharmacy loot |
 | Disabled / Treatable / Fatal settings | done |
 | Avoid VR-discomfort effects | done |
 
@@ -275,7 +275,7 @@ Browser-only limits are marked **done** when the closest feasible implementation
 
 | Bullet | Status |
 | --- | --- |
-| Persistent skills through gameplay | done — XP and levels persist; no superhuman powers |
+| Persistent skills through gameplay | done — combat, craft, build, medical, gather and stamina bonuses |
 
 ## 28. Day and night
 
@@ -293,7 +293,7 @@ Browser-only limits are marked **done** when the closest feasible implementation
 
 | Bullet | Status |
 | --- | --- |
-| Spatial world audio, pooling, threat direction | done |
+| Spatial world audio, pooling, threat direction | done — nearest pursuing threat is panned to the listener |
 
 ## 31. User interface
 

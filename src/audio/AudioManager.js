@@ -1,12 +1,14 @@
 import { SpatialAudio } from './SpatialAudio.js';
 
-/** Lightweight Web Audio cues plus pooled spatial world voices. */
+/** Spatial ambience, footsteps, weather and threat-direction zombie audio. */
 export class AudioManager {
   constructor() {
     this.enabled = true;
     this.ctx = null;
     this.spatial = new SpatialAudio(this);
     this._ambient = 0;
+    this._step = 0;
+    this.threat = null;
   }
 
   resume() {
@@ -41,24 +43,43 @@ export class AudioManager {
   updateWorld(dt, listener, zombies, weather, moving) {
     if (!this.enabled) return;
     this._ambient += dt;
-    if (moving && this._ambient > 0.38) {
+    this._step += dt;
+    if (moving && this._step > 0.38) {
       this.cue(70, 0.04, 0.015);
+      this._step = 0;
     }
-    if (this._ambient < 1.6) return;
+    if (this._ambient < 1.35) return;
     this._ambient = 0;
-    if (weather?.raining) this.cue(420, 0.2, 0.012);
+    if (weather?.raining) this.spatial.playAt(listener, listener.x + 4, listener.z - 3, 420, 0.22, 0.014);
     if (weather?.state === 'storm') this.cue(50, 0.35, 0.03);
-    if (weather?.state === 'clear' || weather?.state === 'overcast') this.spatial.playAt(listener, listener.x + 12, listener.z - 8, 1800, 0.08, 0.02);
-    if (weather?.state === 'wind' || weather?.state === 'storm') this.cue(180, 0.25, 0.012);
-    this.spatial.playAt(listener, listener.x - 10, listener.z + 6, 70, 0.2, 0.012);
+    if (weather?.state === 'clear' || weather?.state === 'overcast') {
+      this.spatial.playAt(listener, listener.x + 14, listener.z - 9, 1800, 0.08, 0.02);
+    }
+    if (weather?.state === 'wind' || weather?.state === 'storm') {
+      this.spatial.playAt(listener, listener.x - 8, listener.z + 5, 180, 0.28, 0.014);
+    }
+    this.spatial.playAt(listener, listener.x - 11, listener.z + 7, 62, 0.22, 0.012);
+    this.spatial.playAt(listener, listener.x + 18, listener.z + 12, 48, 0.3, 0.01);
+
+    let best = null;
+    let bestD = 36;
     let groans = 0;
     for (const z of zombies || []) {
-      if (z.state === 'dead' || groans >= 3) continue;
+      if (z.state === 'dead') continue;
       const d = Math.hypot(z.x - listener.x, z.z - listener.z);
-      if (d < 28) {
+      if (d < bestD && (z.state === 'pursuing' || z.state === 'attacking' || z.state === 'investigating')) {
+        best = z;
+        bestD = d;
+      }
+      if (d < 28 && groans < 3) {
         this.spatial.playAt(listener, z.x, z.z, 90 + (z.id % 5) * 8, 0.28, 0.035);
+        if (z.state === 'wandering' || z.state === 'pursuing') {
+          this.spatial.playAt(listener, z.x, z.z, 55, 0.08, 0.018);
+        }
         groans += 1;
       }
     }
+    this.threat = best ? { x: best.x, z: best.z, dist: bestD, state: best.state } : null;
+    if (best) this.spatial.playAt(listener, best.x, best.z, 78, 0.32, 0.045);
   }
 }

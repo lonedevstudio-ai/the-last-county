@@ -14,11 +14,15 @@ export class SkillManager {
     const skill = this.skills[cat];
     if (!skill) return;
     skill.xp += amount;
-    skill.level = 1 + Math.floor(skill.xp / 12);
+    const need = 8 + skill.level * 4;
+    while (skill.xp >= need && skill.level < 8) {
+      skill.xp -= need;
+      skill.level += 1;
+    }
   }
 
   bonus(cat) {
-    return Math.min(0.25, ((this.skills[cat]?.level || 1) - 1) * 0.03);
+    return Math.min(0.22, ((this.skills[cat]?.level || 1) - 1) * 0.028);
   }
 
   snapshot() {

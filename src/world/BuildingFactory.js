@@ -76,6 +76,12 @@ export function createBuilding(spec, containers) {
   containers.add(root, { id: `${spec.id}-drawer`, kind, x: w * 0.26, y: 0.42, z: -d * 0.22, w: 0.55, h: 0.55, d: 0.4, color: 0x4a3a2c });
   containers.add(root, { id: `${spec.id}-wardrobe`, kind: 'residential', x: -w * 0.32, y: 0.9, z: d * 0.18, w: 0.7, h: 1.6, d: 0.4 });
   containers.add(root, { id: `${spec.id}-fridge`, kind: 'residential', x: w * 0.3, y: 0.7, z: d * 0.12, w: 0.5, h: 1.3, d: 0.45, color: 0x8a8e88 });
+  containers.add(root, { id: `${spec.id}-cabinet`, kind, x: w * 0.22, y: 0.85, z: -d * 0.3, w: 0.6, h: 0.8, d: 0.36, color: 0x4a4034 });
+  const chair = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.7, 0.4), MATS.wood);
+  chair.position.set(-0.6, 0.35, 0.4);
+  chair.userData.furniture = true;
+  root.add(chair);
+  root.userData.furniture = chair;
   const shelf = wall(root, 0, 1.15, -d * 0.42, 1.2, 0.06, 0.28, MATS.wood);
   shelf.userData.shelf = true;
   const light = new THREE.PointLight(0xd8c8a0, 0, 6);

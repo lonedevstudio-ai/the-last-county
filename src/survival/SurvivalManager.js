@@ -25,6 +25,12 @@ export class SurvivalManager {
     this.thirst = Math.min(1, this.thirst + amount);
   }
 
+  sleep() {
+    this.fatigue = Math.max(0, this.fatigue - 0.55);
+    this.hunger = Math.max(0, this.hunger - 0.06);
+    this.thirst = Math.max(0, this.thirst - 0.05);
+  }
+
   snapshot() {
     return {
       health: this.health,

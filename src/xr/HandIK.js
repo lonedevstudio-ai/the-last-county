@@ -44,7 +44,7 @@ export class HandIK {
     const elbowDist = a * cosElbow;
     const elbowHeight = Math.sqrt(Math.max(0, a * a - elbowDist * elbowDist));
 
-    _pole.set(this.side === 'left' ? -0.35 : 0.35, -0.85, -0.25);
+    _pole.set(this.side === 'left' ? -0.55 : 0.55, -0.72, -0.18);
     _pole.applyAxisAngle(THREE.Object3D.DEFAULT_UP, bodyYaw);
     _up.copy(_dir).cross(_pole).normalize();
     if (_up.lengthSq() < 0.001) _up.set(0, 1, 0);

@@ -21,6 +21,7 @@ export class PhysicalGrab {
     this._quat = new THREE.Quaternion();
     this._other = new THREE.Vector3();
     this.gravity = -9.81;
+    this.gripScale = [1, 1];
   }
 
   addProp(mesh, radius = 0.16) {
@@ -44,7 +45,8 @@ export class PhysicalGrab {
       this.prevHand[i].copy(this._pos);
 
       const grip = i === 0 ? input.left.grip : input.right.grip;
-      if (grip > 0.65) {
+      const gripNeed = 0.65 / Math.max(0.45, this.gripScale?.[i] ?? 1);
+      if (grip > gripNeed) {
         if (!this.held[i] && !(this.support && this.support.hand === i)) {
           this.tryGrab(i, this._pos, player, presenting);
         }
