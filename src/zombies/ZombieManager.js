@@ -126,6 +126,14 @@ export class ZombieManager {
     if (this.ai.hunt) this.population.update(dt, this.zombies);
 
     this.renderer.beginFrame();
+    const triangleFor = (zombie, lod) => {
+      const appearance = appearanceByIndex(zombie.appearance);
+      return this.model.getGeometry(zombie.appearance, appearance, lod).triangles;
+    };
+    this.visibleTriangles = this.lineup
+      ? this.zombies.reduce((sum, z) => sum + triangleFor(z, 0), 0)
+      : this.lod.assign(this.zombies, camera, triangleFor);
+
     let boneRow = 0;
     for (const z of this.zombies) {
       const appearance = appearanceByIndex(z.appearance);
@@ -133,7 +141,7 @@ export class ZombieManager {
       const dz = z.z - camera.position.z;
       const dist = Math.hypot(dx, dz);
       const stride = this.lod.animStride(dist);
-      const geoLod = this.lineup ? 0 : this.lod.geometryLod(dist);
+      const geoLod = this.lineup ? 0 : (z.lod ?? 1);
       const aiStride = dist < 15 ? 1 : dist < 40 ? 2 : 4;
 
       if (this.animPreview) {
@@ -203,6 +211,7 @@ export class ZombieManager {
       zombies: this.count,
       lod: this.lod.label(this.renderer.lodCounts),
       triangleReport: this.model.report(),
+      visibleTriangles: this.visibleTriangles || 0,
       hunt: this.ai.hunt,
       states
     };

@@ -13,9 +13,17 @@ export const BONE_COUNT = 22;
 export const TEXELS_PER_BONE = 4;
 
 export const LOD_DISTANCES = {
-  close: 15,
-  mid: 40,
-  far: 100
+  close: 12,
+  mid: 28,
+  far: 70,
+  hysteresis: 2.5
+};
+
+export const CROWD_BUDGET = {
+  maxLod0: 8,
+  maxTriangles: 140000,
+  lod0Screen: 0.085,
+  lod1Screen: 0.028
 };
 
 export const ANIM_LOD = {
