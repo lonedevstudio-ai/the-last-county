@@ -58,6 +58,8 @@ export class ZombieManager {
     this.frame = 0;
     this.cameraPos = { x: 0, y: 1.7, z: 8 };
     this.lastHits = [];
+    this.qualityCap = 40;
+    this.worldPop = false;
   }
 
   setHunt(enabled) {
@@ -65,15 +67,24 @@ export class ZombieManager {
     this.lineup = false;
   }
 
-  setCount(count) {
+  setCount(count, world = false) {
     const n = Math.max(0, Math.min(MAX_ZOMBIES, count | 0));
-    this.population.seed(n);
+    this.worldPop = world;
+    this.population.seed(n, world);
     this.zombies = [];
     for (let i = 0; i < n; i++) {
       const z = makeZombie(i);
       const appearance = appearanceByIndex(z.appearance);
       z.appearanceTiming = appearance.timing.walk;
       this.ai.resetCrowd(z, i);
+      if (world && this.population.records[i]) {
+        const rec = this.population.records[i];
+        z.x = rec.x;
+        z.z = rec.z;
+        z.homeX = rec.x;
+        z.homeZ = rec.z;
+        z.state = rec.dormant ? 'dormant' : 'wandering';
+      }
       this.zombies.push(z);
     }
     this.count = n;
@@ -123,7 +134,7 @@ export class ZombieManager {
     }
 
     this.rebuildGrid();
-    if (this.ai.hunt) this.population.update(dt, this.zombies);
+    if (this.ai.hunt) this.population.update(dt, this.zombies, sense);
 
     this.renderer.beginFrame();
     const triangleFor = (zombie, lod) => {
@@ -184,7 +195,8 @@ export class ZombieManager {
         z.lastAnimFrame = this.frame;
       }
 
-      this.renderer.submit(z, geoLod, boneRow);
+      const cap = this.qualityCap || 40;
+      if (boneRow < cap) this.renderer.submit(z, geoLod, boneRow);
       boneRow += 1;
     }
     this.renderer.endFrame();

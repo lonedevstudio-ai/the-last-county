@@ -16,6 +16,7 @@ export class SettingsPanel {
     for (const id of [
       'set-height', 'set-move', 'set-snap', 'set-turn',
       'set-difficulty', 'set-infection', 'set-death',
+      'set-res', 'set-zcap', 'set-view', 'set-veg', 'set-shadows', 'set-tex', 'set-weather', 'set-animq', 'set-seated',
       'cal-l-x', 'cal-l-y', 'cal-l-z', 'cal-l-pitch', 'cal-l-yaw', 'cal-l-roll',
       'cal-r-x', 'cal-r-y', 'cal-r-z', 'cal-r-pitch', 'cal-r-yaw', 'cal-r-roll'
     ]) {
@@ -75,6 +76,16 @@ export class SettingsPanel {
         game.infection.mode = infection;
       }
       if (deathMode) game.death.settings.mode = deathMode;
+      game.quality.set('resolution', Number(r.getElementById('set-res').value));
+      game.quality.set('zombieCap', Number(r.getElementById('set-zcap').value));
+      game.quality.set('viewDistance', Number(r.getElementById('set-view').value));
+      game.quality.set('vegetation', Number(r.getElementById('set-veg').value));
+      game.quality.set('shadows', Number(r.getElementById('set-shadows').value));
+      game.quality.set('textures', Number(r.getElementById('set-tex').value));
+      game.quality.set('weather', Number(r.getElementById('set-weather').value));
+      game.quality.set('animation', Number(r.getElementById('set-animq').value));
+      game.quality.apply(game);
+      game.setSeated(r.getElementById('set-seated').value === '1');
     }
     this.readHand('l', this.calibration.left);
     this.readHand('r', this.calibration.right);

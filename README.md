@@ -2,7 +2,7 @@
 
 Single-player open-world British zombie survival for **Meta Quest 3**, played in the Quest Browser with WebXR, Three.js and plain JavaScript ES modules.
 
-This repository currently contains Phases 1–10 systems: crowd, VR player, the 2 km county, survival, combat, base building, IndexedDB saves, death settings and menus. See `SPEC_COVERAGE.md` for every spec bullet and remaining gaps.
+This repository contains the specification systems for Phases 1–10. See `SPEC_COVERAGE.md` for every spec bullet. Headset performance has **not** been verified on a real Quest 3.
 
 **Headset performance has not been verified on a real Quest 3.** Desktop and headless Chromium numbers are not a substitute for standalone headset testing.
 
@@ -84,6 +84,15 @@ Use **Last County** in the HUD, or `?autostart=1&mode=county`.
 - Difficulty presets: Casual, Survivor, Hardcore, Custom
 - Main menu: New game, Continue, Load, Difficulty, Controls, Credits, Enter VR
 - Pause on Y: save, load, export, import, settings
+
+### Completion pass
+
+- Adaptive quality: resolution, zombie cap, view distance, vegetation, shadows, textures, weather, animation
+- County-wide zombie records across towns, villages, farms, woods, industry, fields and roads
+- Procedural brick, render, slate, tarmac, grass, wood and stone textures
+- VR world-space pause/settings, seated mode, visible bandages, food spoilage
+- Window climb, light switches, shelves, loot replenish, road markings, roundabout and rural dressing
+- New game starts inside an abandoned Harrow End house
 
 ### Architecture
 

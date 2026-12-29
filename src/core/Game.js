@@ -29,6 +29,8 @@ import { PauseMenu } from '../ui/PauseMenu.js';
 import { SettingsPanel } from '../ui/Settings.js';
 import { PerformanceHUD } from '../ui/PerformanceHUD.js';
 import { Wristwatch } from '../ui/Wristwatch.js';
+import { QualitySettings } from './QualitySettings.js';
+import { VrMenu } from '../ui/VrMenu.js';
 
 export class Game {
   constructor(canvas) {
@@ -69,6 +71,9 @@ export class Game {
     this.pause = new PauseMenu();
     this.hud = new PerformanceHUD();
     this.watch = new Wristwatch();
+    this.quality = new QualitySettings();
+    this.vrMenu = new VrMenu();
+    this.seated = false;
     this.settings = null;
     this.started = false;
     this.pitch = 0;
@@ -102,6 +107,8 @@ export class Game {
 
     this.hud.attachVrPanel(THREE, this.camera);
     this.watch.attach(this.player.desktopHands[0]);
+    this.vrMenu.attach(this.camera);
+    this.quality.apply(this);
     await this.xr.checkSupport();
     this.bindUi();
     this.bindMobile();
@@ -213,11 +220,13 @@ export class Game {
     this.world.setMode('county');
     this.world.weather.setState('rain');
     this.building.setCourtyardVisible(false);
-    this.player.rig.position.set(0, 0, 8);
-    this.locomotion.yaw = Math.PI;
-    this.zombies.setCount(16);
-    this.modeLabel.textContent = 'Last County · Harrow End';
-    this.toast('The county is open. Walk to Ashford, Wold Newton, farms, woods and the industrial estate.');
+    this.player.rig.position.set(-18, 0, -26);
+    this.locomotion.yaw = Math.PI / 2;
+    this.zombies.setCount(Math.min(40, this.quality.values.zombieCap), true);
+    this.hunt = true;
+    this.zombies.setHunt(true);
+    this.modeLabel.textContent = 'Last County · abandoned house';
+    this.toast('You wake in an abandoned house. Rain outside. No power. Explore the county.');
   }
 
   enterCourtyard() {
@@ -362,11 +371,14 @@ export class Game {
       } else if (presenting) {
         this.watch.setVisible(raised);
       }
+      this.player.setBandages(this.injuries.left.bandaged, this.injuries.right.bandaged);
+      this.spoilFood(dt);
       this.watch.update(this.survival, this.infection, this.injuries, this.world.dayNight.clockLabel());
+      this.quality.adapt(this, this.perf.fps, dt);
       this.world.update(dt, this.player.rig.position);
       this.audio.updateWorld(dt, this.player.rig.position, this.zombies.zombies, this.world.weather, !!(move && move.moving));
       if (this.world.mode === 'village' || this.world.mode === 'county') {
-        this.world.interact.update(this.input, cam, this.world, (msg) => this.toast(msg));
+        this.world.interact.update(this.input, cam, this.world, (msg) => this.toast(msg), this.player, this.inventory, this.grab);
       }
     } else {
       const cam = presenting ? this.renderer.xr.getCamera() : this.camera;
@@ -376,9 +388,13 @@ export class Game {
     if (this.input.right.primary) {
       if (!this._pauseLatch) {
         this.pause.toggle();
+        this.vrMenu.setVisible(this.pause.open && presenting, 'pause');
         this._pauseLatch = true;
       }
     } else this._pauseLatch = false;
+    if (presenting && this.pause.open) {
+      this.vrMenu.point(this.input.right.stickY, this.input.right.trigger, this);
+    }
 
     const cam = presenting ? this.renderer.xr.getCamera() : this.camera;
     this.rendererWrap.render(this.scene, cam);
@@ -418,6 +434,23 @@ export class Game {
     if (this.input.keys.has('KeyX')) this.input.keys.delete('KeyX');
   }
 
+  setSeated(on) {
+    const next = !!on;
+    if (this.seated === next) return;
+    this.seated = next;
+    this.locomotion.seated = next;
+    this.toast(next ? 'Seated mode.' : 'Standing mode.');
+  }
+
+  spoilFood(dt) {
+    for (const item of this.inventory.records) {
+      if (!item.food) continue;
+      item.age = (item.age || 0) + dt;
+      const chilled = this.building.farming?.fridge?.powered;
+      if (!item.spoiled && item.age > (chilled ? 420 : 180)) item.spoiled = true;
+    }
+  }
+
   showMenuNote(text) {
     const el = document.getElementById('menu-extra');
     el.textContent = text;
@@ -450,7 +483,8 @@ export class Game {
       weather: this.world.weather.state,
       difficulty: this.death.difficulty,
       death: this.death.settings,
-      mode: this.world.mode
+      mode: this.world.mode,
+      population: this.zombies.population.snapshot()
     };
   }
 
@@ -495,6 +529,7 @@ export class Game {
       this.world.containers.saved = data.containers;
       this.world.containers.persist();
     }
+    if (data.population) this.zombies.population.restore(data.population);
   }
 
   exportSave() {

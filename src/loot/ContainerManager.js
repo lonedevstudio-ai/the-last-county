@@ -42,6 +42,20 @@ export class ContainerManager {
     return record.loot;
   }
 
+  replenish(dt) {
+    this._replenish = (this._replenish || 0) + dt;
+    if (this._replenish < 45) return;
+    this._replenish = 0;
+    for (const record of this.containers) {
+      if (!record.searched) continue;
+      if (record.kind === 'residential' || record.kind === 'farm') {
+        record.searched = false;
+        record.spawned = false;
+        if (this.saved[record.id]) this.saved[record.id].spawned = false;
+      }
+    }
+  }
+
   persist() {
     localStorage.setItem(CONTAINER_SAVE_KEY, JSON.stringify(this.saved));
   }

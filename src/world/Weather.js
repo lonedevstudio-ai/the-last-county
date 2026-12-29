@@ -9,6 +9,7 @@ export class Weather {
     this.state = 'overcast';
     this.timer = 0;
     this.wind = 0.2;
+    this.quality = 1;
     this.rain = null;
     this.drops = null;
     if (scene) this.makeRain(scene);
@@ -52,7 +53,7 @@ export class Weather {
     this.wind = this.state === 'wind' || this.state === 'storm' ? 0.8 : 0.25;
     const raining = this.raining;
     if (this.rain) {
-      this.rain.visible = raining;
+      this.rain.visible = raining && this.quality > 0.2;
       if (player) this.rain.position.set(player.x, 0, player.z);
       if (raining && this.drops) {
         const pos = this.drops.attributes.position;

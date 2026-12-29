@@ -108,7 +108,17 @@ export function countyProps() {
     { type: 'gate', x: -170, z: -400 },
     { type: 'story', x: 4, z: 6, note: 'A pram left on the pavement.' },
     { type: 'story', x: 242, z: -148, note: 'Sandbags split beside the town hall steps.' },
-    { type: 'story', x: -176, z: -412, note: 'A tractor sits with the cab door open.' }
+    { type: 'story', x: -176, z: -412, note: 'A tractor sits with the cab door open.' },
+    { type: 'stonewall', x: -12, z: -6 },
+    { type: 'stonewall', x: 14, z: 24 },
+    { type: 'path', x: -8, z: 30 },
+    { type: 'ditch', x: 6, z: -50 },
+    { type: 'garden', x: -24, z: -18 },
+    { type: 'garden', x: 20, z: -22 },
+    { type: 'roundabout', x: 240, z: -180 },
+    { type: 'phonebox', x: -424, z: 348 },
+    { type: 'postbox', x: -410, z: 356 },
+    { type: 'busstop', x: -416, z: 370 }
   ];
   return props.concat(extra);
 }

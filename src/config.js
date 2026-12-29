@@ -64,7 +64,11 @@ export const WORLD = {
   chunkSize: 100,
   loadRadius: 2,
   unloadRadius: 3,
-  villageName: 'Harrow End'
+  villageName: 'Harrow End',
+  expand(extra = 500) {
+    this.size += extra;
+    return this.size;
+  }
 };
 
 export const CONTAINER_SAVE_KEY = 'tlc-containers-v1';

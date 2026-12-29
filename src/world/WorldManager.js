@@ -61,6 +61,7 @@ export class WorldManager {
     if (open && player) {
       this.chunks.update(player.x, player.z);
       for (const door of this.chunks.doors) door.update(dt);
+      this.containers.replenish(dt);
       player.y = terrainHeight(player.x, player.z);
     }
   }

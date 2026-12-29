@@ -49,6 +49,8 @@ export class AudioManager {
     if (weather?.raining) this.cue(420, 0.2, 0.012);
     if (weather?.state === 'storm') this.cue(50, 0.35, 0.03);
     if (weather?.state === 'clear' || weather?.state === 'overcast') this.spatial.playAt(listener, listener.x + 12, listener.z - 8, 1800, 0.08, 0.02);
+    if (weather?.state === 'wind' || weather?.state === 'storm') this.cue(180, 0.25, 0.012);
+    this.spatial.playAt(listener, listener.x - 10, listener.z + 6, 70, 0.2, 0.012);
     let groans = 0;
     for (const z of zombies || []) {
       if (z.state === 'dead' || groans >= 3) continue;

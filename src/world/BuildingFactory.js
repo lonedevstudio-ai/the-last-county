@@ -1,16 +1,18 @@
 import * as THREE from 'three';
 import { Door } from './Door.js';
 import { terrainHeight } from './Noise.js';
+import { texturedMaterial } from './TextureAtlas.js';
 
 const MATS = {
-  brick: new THREE.MeshLambertMaterial({ color: 0x7a4336 }),
-  render: new THREE.MeshLambertMaterial({ color: 0xb3ab9c }),
-  roof: new THREE.MeshLambertMaterial({ color: 0x3f3a34 }),
-  slate: new THREE.MeshLambertMaterial({ color: 0x3a4046 }),
-  wood: new THREE.MeshLambertMaterial({ color: 0x5a4634 }),
-  floor: new THREE.MeshLambertMaterial({ color: 0x6a5a48 }),
+  brick: texturedMaterial('brick', 3, 2),
+  render: texturedMaterial('render', 2, 2),
+  roof: texturedMaterial('slate', 2, 2),
+  slate: texturedMaterial('slate', 2, 2),
+  wood: texturedMaterial('wood', 2, 1),
+  floor: texturedMaterial('wood', 3, 3),
   glass: new THREE.MeshLambertMaterial({ color: 0x4d5c5a }),
-  interior: new THREE.MeshLambertMaterial({ color: 0x8a8174 })
+  interior: texturedMaterial('render', 2, 2),
+  stone: texturedMaterial('stone', 2, 1)
 };
 
 function wall(parent, x, y, z, w, h, d, mat) {
@@ -72,6 +74,17 @@ export function createBuilding(spec, containers) {
   const kind = spec.loot || (spec.type === 'shop' ? 'shop' : spec.type === 'pub' ? 'pub' : 'residential');
   containers.add(root, { id: `${spec.id}-cupboard`, kind, x: -w * 0.28, y: 0.7, z: -d * 0.28, w: 0.7, h: 1.1, d: 0.38 });
   containers.add(root, { id: `${spec.id}-drawer`, kind, x: w * 0.26, y: 0.42, z: -d * 0.22, w: 0.55, h: 0.55, d: 0.4, color: 0x4a3a2c });
+  containers.add(root, { id: `${spec.id}-wardrobe`, kind: 'residential', x: -w * 0.32, y: 0.9, z: d * 0.18, w: 0.7, h: 1.6, d: 0.4 });
+  containers.add(root, { id: `${spec.id}-fridge`, kind: 'residential', x: w * 0.3, y: 0.7, z: d * 0.12, w: 0.5, h: 1.3, d: 0.45, color: 0x8a8e88 });
+  const shelf = wall(root, 0, 1.15, -d * 0.42, 1.2, 0.06, 0.28, MATS.wood);
+  shelf.userData.shelf = true;
+  const light = new THREE.PointLight(0xd8c8a0, 0, 6);
+  light.position.set(0, h - 0.3, 0);
+  root.add(light);
+  const sw = wall(root, doorW * 0.7, 1.3, d * 0.5 - 0.12, 0.08, 0.12, 0.04, MATS.wood);
+  sw.userData.lightSwitch = { light, on: false };
+  root.userData.interiorLight = light;
+  root.userData.shelf = shelf;
 
   const colliders = [
     { x: spec.x, z: spec.z, w, d, rot: spec.rot || 0, door }
@@ -130,6 +143,29 @@ export function createProp(type, x, z) {
     const bag = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.28, 0.3), new THREE.MeshLambertMaterial({ color: 0x5a5344 }));
     bag.position.y = 0.16;
     g.add(bag);
+  } else if (type === 'stonewall') {
+    const wallMesh = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.9, 0.35), MATS.stone);
+    wallMesh.position.y = 0.45;
+    g.add(wallMesh);
+  } else if (type === 'path') {
+    const path = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 8), texturedMaterial('tarmac', 1, 4));
+    path.rotation.x = -Math.PI / 2;
+    path.position.y = 0.03;
+    g.add(path);
+  } else if (type === 'ditch') {
+    const ditch = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.18, 8), texturedMaterial('grass', 1, 3));
+    ditch.position.y = -0.04;
+    g.add(ditch);
+  } else if (type === 'garden') {
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.2, 1.4), texturedMaterial('grass', 1, 1));
+    bed.position.y = 0.1;
+    g.add(bed);
+  } else if (type === 'roundabout') {
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 0.08, 16), texturedMaterial('tarmac', 2, 2));
+    ring.position.y = 0.05;
+    const island = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.2, 12), texturedMaterial('grass', 1, 1));
+    island.position.y = 0.12;
+    g.add(ring, island);
   }
   return g;
 }

@@ -69,7 +69,8 @@ export class ItemManager {
       food: def.food || 0,
       drink: def.drink || 0,
       ammo: def.ammo || 0,
-      spoiled: false
+      spoiled: false,
+      age: 0
     };
     mesh.userData.item = item;
     this.items.set(item.id, item);

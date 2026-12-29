@@ -40,6 +40,11 @@ export class ArmInjuries {
   gripScale(side) {
     return Math.max(0.35, 1 - this.arm(side).severity * 0.6);
   }
+
+  combatScale(side) {
+    const arm = this.arm(side);
+    return Math.max(0.4, 1 - arm.severity * 0.5 - (arm.fracture ? 0.2 : 0));
+  }
 }
 
 function freshArm() {

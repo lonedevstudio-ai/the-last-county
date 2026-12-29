@@ -60,6 +60,22 @@ export class PlayerRig {
 
     this._shoulder = new THREE.Vector3();
     this._hand = new THREE.Vector3();
+    this.wraps = [];
+    for (const side of [-1, 1]) {
+      const wrap = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.045, 0.045, 0.16, 8),
+        new THREE.MeshLambertMaterial({ color: 0xd8d0c0 })
+      );
+      wrap.visible = false;
+      wrap.position.set(side * 0.22, 1.05, 0.04);
+      this.rig.add(wrap);
+      this.wraps.push(wrap);
+    }
+  }
+
+  setBandages(left, right) {
+    if (this.wraps[0]) this.wraps[0].visible = !!left;
+    if (this.wraps[1]) this.wraps[1].visible = !!right;
   }
 
   applyCalibration(calibration) {
