@@ -15,6 +15,57 @@ export function countySettlements() {
   ];
 }
 
+/** Connected county roads. Each polyline joins the named places in order. */
+export function countyRoads() {
+  return [
+    { id: 'west-harrow-ashford-east', width: 6.4, points: [[-560, -80], [-280, -36], [0, 0], [120, -88], [240, -180], [390, -40], [520, 80]] },
+    { id: 'harrow-wold', width: 5.6, points: [[0, 0], [-160, 150], [-300, 260], [-420, 360]] },
+    { id: 'harrow-north-farm', width: 5.2, points: [[0, 0], [-70, -190], [-180, -420]] },
+    { id: 'harrow-south-farm', width: 5.2, points: [[0, 0], [36, 240], [80, 540]] },
+    { id: 'ashford-industry', width: 5.6, points: [[240, -180], [360, 90], [480, 420]] },
+    { id: 'harrow-high-street', width: 6.2, points: [[0, -46], [0, 42]] }
+  ];
+}
+
+export function roadPieces(step = 18) {
+  const pieces = [];
+  for (const road of countyRoads()) {
+    for (let i = 0; i < road.points.length - 1; i++) {
+      const [ax, az] = road.points[i];
+      const [bx, bz] = road.points[i + 1];
+      const len = Math.hypot(bx - ax, bz - az);
+      const count = Math.max(1, Math.ceil(len / step));
+      for (let s = 0; s < count; s++) {
+        const t0 = s / count;
+        const t1 = (s + 1) / count;
+        pieces.push({
+          road: road.id,
+          width: road.width,
+          ax: ax + (bx - ax) * t0,
+          az: az + (bz - az) * t0,
+          bx: ax + (bx - ax) * t1,
+          bz: az + (bz - az) * t1
+        });
+      }
+    }
+  }
+  return pieces;
+}
+
+export function distanceToRoads(x, z) {
+  let best = Infinity;
+  for (const piece of roadPieces()) {
+    const dx = piece.bx - piece.ax;
+    const dz = piece.bz - piece.az;
+    const len2 = dx * dx + dz * dz || 1;
+    const t = Math.max(0, Math.min(1, ((x - piece.ax) * dx + (z - piece.az) * dz) / len2));
+    const px = piece.ax + dx * t;
+    const pz = piece.az + dz * t;
+    best = Math.min(best, Math.hypot(x - px, z - pz));
+  }
+  return best;
+}
+
 export function countyWoods() {
   return [
     { id: 'harrow-wood', x: -220, z: 180, radius: 70 },

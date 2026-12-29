@@ -250,10 +250,12 @@ export class Game {
   }
 
   placeYardStations() {
-    const yard = this.world.yard || { x: -72, y: 0, z: 16 };
-    if (this.building.group) this.building.group.position.set(yard.x, yard.y, yard.z);
-    if (this.building.farming?.group) this.building.farming.group.position.set(yard.x, yard.y, yard.z);
-    this.building.setCourtyardVisible(true);
+    const x = -164;
+    const z = -404;
+    const y = terrainHeight(x, z);
+    if (this.building.group) this.building.group.position.set(x, y, z);
+    if (this.building.farming?.group) this.building.farming.group.position.set(x, y, z);
+    this.building.setCourtyardVisible(this.world.mode === 'county' || this.world.mode === 'village');
   }
 
   enterVillage() {
@@ -805,7 +807,9 @@ export class Game {
           const p = game.player.handWorldPosition(i, game.renderer.xr.isPresenting, new THREE.Vector3());
           return { x: p.x, y: p.y, z: p.z, visible: game.player.hands[i].visible };
         }),
-        camera: game.camera.getWorldPosition(new THREE.Vector3()).toArray()
+        camera: game.camera.getWorldPosition(new THREE.Vector3()).toArray(),
+        courtyardVisible: !!game.world.courtyard.visible,
+        chunks: game.world.chunks.stats()
       }),
       stats: () => game.perf.snapshot(game.zombies.stats()),
       triangleReport: () => game.zombies.model.report(),
