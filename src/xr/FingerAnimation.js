@@ -10,7 +10,7 @@ export class FingerAnimation {
 
   update(input, dt) {
     const k = 1 - Math.exp(-dt * 14);
-    this.curl.index += ((input.index || 0) - this.curl.index) * k;
+    this.curl.index += ((input.index ?? input.trigger ?? 0) - this.curl.index) * k;
     this.curl.grip += ((input.grip || 0) - this.curl.grip) * k;
     const thumbTarget = input.thumbTouch ? 0.55 : 0.08 + (input.grip || 0) * 0.2;
     this.curl.thumb += (thumbTarget - this.curl.thumb) * k;
@@ -35,9 +35,9 @@ export class FingerAnimation {
 export function createHandMesh(side) {
   const root = new THREE.Group();
   root.name = `${side}-hand`;
-  const skin = new THREE.MeshLambertMaterial({ color: 0xb08970 });
-  const sleeve = new THREE.MeshLambertMaterial({ color: 0x3a3d36 });
-  const palm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.025, 0.1), skin);
+  const skin = new THREE.MeshLambertMaterial({ color: 0xc4a088, emissive: 0x3a2418, emissiveIntensity: 0.35 });
+  const sleeve = new THREE.MeshLambertMaterial({ color: 0x3a3d36, emissive: 0x141612, emissiveIntensity: 0.2 });
+  const palm = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.032, 0.11), skin);
   palm.position.set(0, 0, 0.02);
   root.add(palm);
 

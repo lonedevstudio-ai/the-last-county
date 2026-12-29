@@ -17,7 +17,7 @@ export class Inventory {
     this.armor = null;
   }
 
-  spawnStarterItems() {
+  spawnStarterItems(origin = { x: -18, y: 0, z: -28 }) {
     const placements = [
       ['crate', 0.6, 0.16, 4.6],
       ['brick', -0.5, 0.05, 4.7],
@@ -55,7 +55,11 @@ export class Inventory {
       ['torch', 0.55, 0.05, 2.8]
     ];
     for (const [type, x, y, z] of placements) {
-      this.spawn(type, { x, y, z });
+      this.spawn(type, {
+        x: origin.x + x * 0.42,
+        y: (origin.y || 0) + y,
+        z: origin.z + (z - 3.8) * 0.38
+      });
     }
   }
 

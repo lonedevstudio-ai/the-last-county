@@ -151,8 +151,9 @@ Mobile preview shows two touch sticks plus Sprint, Crouch and Grab.
 
 Useful URLs:
 
-- `?autostart=1&count=40` — courtyard crowd test
-- `?autostart=1&mode=lineup` — six appearances
+- `?debug=1&autostart=1&mode=courtyard&count=40` — courtyard crowd test
+- `?debug=1&autostart=1&mode=lineup` — six appearances
+- `tests/xr-session.html` — Quest 3 emulator page for `node tests/xr-emulation.mjs`
 
 ## Testing checklist (specification section 36, Phases 1–2)
 
@@ -164,8 +165,8 @@ Useful URLs:
 | Browser console errors | Pass in headless Chromium desktop preview |
 | Asset loading | Pass — no external runtime assets required |
 | Menu buttons | Pass — courtyard, crowd counts, lineup, animations, settings, Enter VR |
-| VR session entry | Enter VR button present. Immersive session **not tested on a Quest 3** |
-| Controller input | Implemented. **Not tested on Quest Touch Plus hardware** |
+| VR session entry | Emulated Quest 3 immersive-vr session starts and enters the county. **Not confirmed on a physical Quest 3** |
+| Controller input | Emulated Touch Plus walk, turn, sprint, crouch, grip and Y pause passed. **Not confirmed on a physical Quest 3** |
 | Both hand animations | Implemented for desktop preview and XR grips |
 | Finger animations | Implemented from trigger / grip / thumbstick touch |
 | Hand calibration | Implemented and persisted |

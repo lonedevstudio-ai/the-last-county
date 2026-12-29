@@ -7,11 +7,11 @@
   <meta name="description" content="THE LAST COUNTY — single-player British zombie survival for Meta Quest 3, played in the Quest Browser with WebXR.">
   <title>THE LAST COUNTY</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23121410'/><text x='16' y='22' text-anchor='middle' font-size='16' fill='%23c4b48a'>L</text></svg>">
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=2026.12.29-xr2">
   <script type="importmap">
   {
     "imports": {
-      "three": "./vendor/three/three.module.js",
+      "three": "./vendor/three/three.module.js?v=2026.12.29-xr2",
       "three/addons/": "./vendor/three/addons/"
     }
   }
@@ -31,30 +31,31 @@
         <button id="btn-continue" type="button" disabled>Continue</button>
         <button id="btn-load" type="button" disabled>Load game</button>
         <button id="btn-difficulty" type="button">Difficulty</button>
-        <button id="btn-start" type="button" disabled>Enter courtyard</button>
+        <button id="btn-start" type="button" disabled>Enter the county</button>
         <button id="btn-controls" type="button">Controls</button>
         <button id="btn-credits" type="button">Credits</button>
         <button id="btn-vr" type="button" class="vr">Enter VR</button>
       </div>
       <p id="menu-extra" class="hint hidden"></p>
-      <p class="hint">Desktop preview: WASD move, mouse look, Shift sprint, C crouch, E grab, click to use a held tool or eat. B cycles build pieces. Quest: grip to grab, trigger to use.</p>
+      <p class="hint">Desktop preview: WASD move, mouse look, Shift sprint, C crouch, E grab, click to use a held tool or eat. B cycles build pieces. Quest: grip to grab, trigger to use, Y to pause.</p>
+      <p id="build-version" class="hint">Build 2026.12.29-xr2</p>
     </div>
 
     <header id="hud" class="hud hidden">
       <div class="hud-left">
         <strong>THE LAST COUNTY</strong>
-        <span id="mode-label">Courtyard test</span>
+        <span id="mode-label">Last County</span>
       </div>
       <div class="hud-right">
-        <button id="btn-crowd-10" type="button" data-count="10">10</button>
-        <button id="btn-crowd-20" type="button" data-count="20">20</button>
-        <button id="btn-crowd-40" type="button" data-count="40" class="active">40</button>
-        <button id="btn-crowd-60" type="button" data-count="60">60</button>
-        <button id="btn-lineup" type="button">Six appearances</button>
-        <button id="btn-anim" type="button">Cycle animations</button>
-        <button id="btn-hunt" type="button">Hunt mode</button>
-        <button id="btn-village" type="button">Last County</button>
-        <button id="btn-courtyard" type="button">Courtyard</button>
+        <button id="btn-crowd-10" class="debug-only hidden" type="button" data-count="10">10</button>
+        <button id="btn-crowd-20" class="debug-only hidden" type="button" data-count="20">20</button>
+        <button id="btn-crowd-40" class="debug-only hidden" type="button" data-count="40">40</button>
+        <button id="btn-crowd-60" class="debug-only hidden" type="button" data-count="60">60</button>
+        <button id="btn-lineup" class="debug-only hidden" type="button">Six appearances</button>
+        <button id="btn-anim" class="debug-only hidden" type="button">Cycle animations</button>
+        <button id="btn-hunt" class="debug-only hidden" type="button">Hunt mode</button>
+        <button id="btn-village" class="debug-only hidden" type="button">Last County</button>
+        <button id="btn-courtyard" class="debug-only hidden" type="button">Courtyard</button>
         <button id="btn-settings" type="button">Settings</button>
         <button id="btn-vr-hud" type="button" class="vr">Enter VR</button>
       </div>
@@ -166,6 +167,6 @@
     <div id="vr-diag" class="hidden"></div>
     <p id="toast" class="toast hidden"></p>
   </div>
-  <script type="module" src="./src/main.js"></script>
+  <script type="module" src="./src/main.js?v=2026.12.29-xr2"></script>
 </body>
 </html>

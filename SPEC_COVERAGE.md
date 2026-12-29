@@ -6,6 +6,8 @@ This file maps every section and bullet of the Game Design Specification to the 
 
 Headset performance has **not** been verified on a real Quest 3. Desktop and headless Chromium numbers are not a substitute.
 
+XR core recheck, build `2026.12.29-xr2`: an emulated Quest 3 immersive-vr session with Touch Plus controllers verified visible hands and arms, thumbstick walk and turn, sprint, crouch, grip grab, and Y pause. Physical headset confirmation is still outstanding. Zombie mesh detail, combat, and survival interactions are outside this XR pass.
+
 Browser-only limits are marked **done** when the closest feasible implementation is in place, with the limit named.
 
 ## 1. Primary development instruction
@@ -136,7 +138,7 @@ Browser-only limits are marked **done** when the closest feasible implementation
 
 | Bullet | Status |
 | --- | --- |
-| Visible arms/hands, tracked both hands, fingers, IK | done |
+| Visible arms/hands, tracked both hands, fingers, IK | done in emulated Quest 3 XR — physical headset unverified |
 | Elbow/shoulder, wrist, grip poses, hand collision | done — wider elbow poles and hand-prop collision |
 | Height, seated/standing | done |
 | Finger mapping and smoothing | done |
@@ -146,9 +148,9 @@ Browser-only limits are marked **done** when the closest feasible implementation
 
 | Bullet | Status |
 | --- | --- |
-| Left stick move + sprint click; right stick turn + crouch click | done |
+| Left stick move + sprint click; right stick turn + crouch click | done in emulated Quest 3 XR — physical headset unverified |
 | Toggle sprint/crouch rules, stamina, noise | done |
-| Grip grab, trigger context use, Y pause | done |
+| Grip grab, trigger context use, Y pause | partial — grip grab and Y pause verified in emulated XR; trigger use not rechecked in this pass |
 | Adjustable speeds, smooth/snap turn, comfort | done |
 | No forced camera shake | done |
 
@@ -299,7 +301,7 @@ Browser-only limits are marked **done** when the closest feasible implementation
 
 | Bullet | Status |
 | --- | --- |
-| Main menu, VR menus, Y pause, full settings | done — desktop panels plus a VR world-space pause/settings panel |
+| Main menu, VR menus, Y pause, full settings | partial — Y opens the VR pause panel in emulated XR; full settings flow not rechecked on headset |
 
 ## 32. Save system
 
@@ -311,7 +313,7 @@ Browser-only limits are marked **done** when the closest feasible implementation
 
 | Bullet | Status |
 | --- | --- |
-| Start in an abandoned house, rain, no power, distant groans | done |
+| Start in an abandoned house, rain, no power, distant groans | partial — Enter VR starts inside the Harrow End house in the streamed county; rain and groans not rechecked on headset |
 | Open exploration, no linear missions | done |
 
 ## 34. Source architecture
@@ -340,7 +342,7 @@ Browser-only limits are marked **done** when the closest feasible implementation
 | Item | Status |
 | --- | --- |
 | Syntax, imports, console, menus, diagnostics | done in desktop preview |
-| VR entry, Touch Plus | done in code; **not tested on a Quest 3** |
+| VR entry, Touch Plus | emulated Quest 3 session passed for entry, walk, turn, sprint, crouch, grab and Y pause; **physical Quest 3 unverified** |
 | Locomotion, grab, drop, inventory | done in preview |
 | Zombie animation, attacks, navigation, crowd | done in preview |
 | Streaming, collision, doors, containers | done in preview |

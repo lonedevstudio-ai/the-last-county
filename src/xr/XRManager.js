@@ -21,9 +21,17 @@ export class XRManager {
 
   async enter() {
     if (!navigator.xr) throw new Error('WebXR is not available in this browser.');
-    const session = await navigator.xr.requestSession('immersive-vr', {
-      optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking']
-    });
+    let session;
+    try {
+      session = await navigator.xr.requestSession('immersive-vr', {
+        requiredFeatures: ['local-floor'],
+        optionalFeatures: ['bounded-floor']
+      });
+    } catch {
+      session = await navigator.xr.requestSession('immersive-vr', {
+        optionalFeatures: ['local-floor', 'bounded-floor']
+      });
+    }
     await this.renderer.xr.setSession(session);
     this.session = session;
     session.addEventListener('end', () => {

@@ -17,7 +17,7 @@ export class ChunkManager {
     this.buildings = [];
     this.doors = [];
     this.windows = [];
-    this.enabled = false;
+    this.enabled = true;
     this.root = new THREE.Group();
     scene.add(this.root);
     this.village = countyBuildings();
