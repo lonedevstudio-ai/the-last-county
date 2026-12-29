@@ -19,7 +19,11 @@ export class Melee {
       pan: { damage: 1, reach: 0.95, wear: 0.07, twoHand: false, mass: 1.0, block: 0.5, blunt: true },
       saw: { damage: 1, reach: 1.05, wear: 0.1, twoHand: false, mass: 0.7, block: 0.15, blunt: true },
       knife: { damage: 2, reach: 0.72, wear: 0.04, twoHand: false, mass: 0.28, block: 0.12, blunt: false, stab: true },
-      screwdriver: { damage: 1, reach: 0.7, wear: 0.08, twoHand: false, mass: 0.3, block: 0.08, blunt: false, stab: true }
+      screwdriver: { damage: 1, reach: 0.7, wear: 0.08, twoHand: false, mass: 0.3, block: 0.08, blunt: false, stab: true },
+      drill: { damage: 1, reach: 0.85, wear: 0.11, twoHand: false, mass: 1.2, block: 0.22, blunt: true },
+      torch: { damage: 1, reach: 0.8, wear: 0.14, twoHand: false, mass: 0.35, block: 0.12, blunt: true },
+      chair: { damage: 2, reach: 1.2, wear: 0.16, twoHand: true, mass: 3.2, block: 0.4, blunt: true },
+      rifle: { damage: 1, reach: 1.15, wear: 0.03, twoHand: true, mass: 3.1, block: 0.35, blunt: true }
     };
     this._tip = new THREE.Vector3();
     this._axis = new THREE.Vector3();
@@ -31,6 +35,30 @@ export class Melee {
 
   profile(item) {
     return this.weapons[item?.type] || { damage: 1, reach: 0.8, wear: 0.15, twoHand: false, mass: item?.mass || 1, block: 0.15, blunt: true };
+  }
+
+  wearStage(item) {
+    const d = item?.durability ?? 1;
+    if (item?.broken || d <= 0) return 'broken';
+    if (d < 0.28) return 'critical';
+    if (d < 0.62) return 'worn';
+    return 'sound';
+  }
+
+  applyWear(item, mesh, amount) {
+    if (!item) return this.wearStage(item);
+    item.durability = Math.max(0, (item.durability ?? 1) - amount);
+    const stage = this.wearStage(item);
+    if (mesh?.material?.color) {
+      if (stage === 'broken') mesh.material.color.set(0x2a241e);
+      else if (stage === 'critical') mesh.material.color.set(0x4a3828);
+      else if (stage === 'worn') mesh.material.color.set(0x5a4a38);
+    }
+    if (item.durability <= 0) {
+      item.broken = true;
+      item.durability = 0;
+    }
+    return stage;
   }
 
   isBlocking(heldMesh, eyeY, playerPos) {
@@ -77,7 +105,8 @@ export class Melee {
     const minSpeed = stamina < 0.12 ? 2.1 : 1.35;
     if (speed < minSpeed) return null;
     const staminaScale = 0.35 + 0.65 * Math.max(0, Math.min(1, stamina));
-    const energy = speed * weapon.mass * (twoHanded ? 1.45 : 1) * staminaScale * (heldMesh.userData.combatScale || 1);
+    const wearScale = 0.45 + 0.55 * Math.max(0, item?.durability ?? 1);
+    const energy = speed * weapon.mass * (twoHanded ? 1.45 : 1) * staminaScale * wearScale * (heldMesh.userData.combatScale || 1);
     this.tipPosition(heldMesh, weapon, this._tip);
     let best = null;
     let bestD = weapon.reach + (twoHanded ? 0.18 : 0);
@@ -100,15 +129,25 @@ export class Melee {
     if (stamina < 0.15) force = Math.min(force, 1);
     react(best, force, { zone, dirX: handVel.x, dirZ: handVel.z, twoHanded });
     this.cooldown = twoHanded ? 0.4 : 0.3;
+    let stage = this.wearStage(item);
+    let shattered = false;
     if (item) {
-      item.durability = (item.durability ?? 1) - weapon.wear * (twoHanded ? 0.75 : 1) * Math.min(1.6, energy / 4);
-      if (item.durability <= 0) {
-        item.broken = true;
-        item.durability = 0;
-        heldMesh.material.color.set(0x3a332c);
-      }
+      const wear = weapon.wear * (twoHanded ? 0.75 : 1) * Math.min(1.6, energy / 4);
+      stage = this.applyWear(item, heldMesh, item.type === 'bottle' ? 1 : wear);
+      shattered = item.type === 'bottle' && item.broken;
     }
-    return { zombie: best, force, speed, energy, twoHanded, zone, staminaCost: this.swingCost(weapon, speed, twoHanded) };
+    return {
+      zombie: best,
+      force,
+      speed,
+      energy,
+      twoHanded,
+      zone,
+      wearStage: stage,
+      broken: !!item?.broken,
+      shattered,
+      staminaCost: this.swingCost(weapon, speed, twoHanded)
+    };
   }
 
   tipPosition(mesh, weapon, out) {

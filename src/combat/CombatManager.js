@@ -141,7 +141,7 @@ export class CombatManager {
         const hit = this.melee.tryHit(held, grab.handVel[i], zombies, (z, force, extra) => this.damage.apply(z, force, react, extra), two, stamina);
         if (hit) {
           hits.push(hit);
-          this.haptics.pulse(i === 0 ? 'left' : 'right', Math.min(1, 0.35 + hit.energy * 0.06), 36);
+          this.haptics.pulse(i === 0 ? 'left' : 'right', hit.broken ? 0.7 : Math.min(1, 0.35 + hit.energy * 0.06), hit.broken ? 55 : 36);
           if (ctx.drainStamina) ctx.drainStamina(hit.staminaCost || 0.06);
           if (ctx.onNoise) ctx.onNoise(held.position.x, held.position.z, 'melee');
         }

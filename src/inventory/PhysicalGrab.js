@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { PLAYER } from '../config.js';
 
-const TWO_HAND = new Set(['plank', 'timber', 'crate', 'bat', 'pipe', 'shovel', 'axe']);
+const TWO_HAND = new Set(['plank', 'timber', 'crate', 'bat', 'pipe', 'shovel', 'axe', 'chair', 'rifle']);
 
 /**
  * Grip-to-grab physical props. Released items keep hand velocity and fall
