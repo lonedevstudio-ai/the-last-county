@@ -1,4 +1,4 @@
-/** Pooled spatial voices with distance attenuation. */
+/** Pooled spatial voices with listener-relative pan and distance attenuation. */
 export class SpatialAudio {
   constructor(audio) {
     this.audio = audio;
@@ -14,15 +14,17 @@ export class SpatialAudio {
     const dx = x - listener.x;
     const dz = z - listener.z;
     const dist = Math.hypot(dx, dz);
-    if (dist > 48) return;
+    if (dist > 56) return;
+    const yaw = listener.yaw || 0;
+    const rightX = Math.cos(yaw);
+    const rightZ = Math.sin(yaw);
     const pan = ctx.createStereoPanner();
-    pan.pan.value = Math.max(-1, Math.min(1, dx / 18));
+    pan.pan.value = Math.max(-1, Math.min(1, (dx * rightX + dz * rightZ) / 16));
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.frequency.value = freq;
     osc.type = freq < 140 ? 'sawtooth' : 'triangle';
-    const atten = Math.max(0.004, gain * (1 - dist / 48));
-    g.gain.value = atten;
+    g.gain.value = Math.max(0.004, gain * (1 - dist / 56));
     osc.connect(g);
     g.connect(pan);
     pan.connect(ctx.destination);

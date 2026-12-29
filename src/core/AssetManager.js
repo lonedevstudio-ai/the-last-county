@@ -1,14 +1,17 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+const CHARACTER_MANIFEST = './assets/characters/manifest.json';
+
 /**
- * Asynchronous asset loading. Phase 1–2 geometry is procedural, so this
- * manager mainly records readiness and provides GLTF loading for later phases.
+ * GLB/glTF loading path for future character and prop assets.
+ * Missing files fail softly so the procedural game still boots.
  */
 export class AssetManager {
   constructor() {
     this.gltf = new GLTFLoader();
     this.cache = new Map();
     this.ready = false;
+    this.characters = [];
   }
 
   async loadGltf(url) {
@@ -23,6 +26,26 @@ export class AssetManager {
       await this.loadGltf(url);
     }
     this.ready = true;
+  }
+
+  async loadCharacterManifest() {
+    try {
+      const res = await fetch(CHARACTER_MANIFEST);
+      if (!res.ok) return [];
+      const data = await res.json();
+      const urls = data.characters || [];
+      for (const url of urls) {
+        try {
+          const gltf = await this.loadGltf(url);
+          this.characters.push(gltf);
+        } catch {
+          /* optional future asset */
+        }
+      }
+      return this.characters;
+    } catch {
+      return [];
+    }
   }
 
   markReady() {

@@ -48,7 +48,8 @@ export class Locomotion {
       this.stamina = Math.max(0, this.stamina - STAMINA.sprintDrain * dt);
       if (this.stamina <= 0) this.sprinting = false;
     } else {
-      this.stamina = Math.min(STAMINA.max, this.stamina + STAMINA.recover * dt);
+      const recover = STAMINA.recover * (1 + (this.skillBonus || 0));
+    this.stamina = Math.min(STAMINA.max, this.stamina + recover * dt);
     }
 
     const turnX = input.right.stickX;

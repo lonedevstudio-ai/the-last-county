@@ -13,6 +13,7 @@ export class Infection {
   }
 
   treat(amount = 0.45) {
+    if (amount < 0.5 && this.level > 0.6) amount *= 0.65;
     if (this.mode === 'disabled') return;
     this.level = Math.max(0, this.level - amount);
     this.refresh();

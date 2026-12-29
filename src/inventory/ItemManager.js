@@ -37,7 +37,10 @@ const DEFS = {
   bandage: { mass: 0.12, volume: 1, color: 0xd8d0c0, size: [0.1, 0.04, 0.1], radius: 0.08 },
   fuel: { mass: 1.4, volume: 2, color: 0x6a3a22, size: [0.16, 0.22, 0.12], radius: 0.14 },
   torch: { mass: 0.35, volume: 1, color: 0x3a3428, size: [0.05, 0.05, 0.22], radius: 0.12 },
-  splint: { mass: 0.4, volume: 1, color: 0x8a7350, size: [0.08, 0.04, 0.28], radius: 0.14 }
+  splint: { mass: 0.4, volume: 1, color: 0x8a7350, size: [0.08, 0.04, 0.28], radius: 0.14 },
+  antiviral: { mass: 0.15, volume: 1, color: 0x6a8aaa, size: [0.05, 0.1, 0.05], radius: 0.08 },
+  chair: { mass: 3.2, volume: 3, color: 0x5a4634, size: [0.4, 0.7, 0.4], radius: 0.28 },
+  cabinet: { mass: 4.8, volume: 4, color: 0x4a3a2c, size: [0.7, 0.9, 0.4], radius: 0.32 }
 };
 
 const CYLINDER = new Set(['can', 'bottle', 'water', 'pipe', 'bat', 'hammer', 'antiseptic', 'torch']);

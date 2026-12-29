@@ -94,6 +94,14 @@ Use **Last County** in the HUD, or `?autostart=1&mode=county`.
 - Window climb, light switches, shelves, loot replenish, road markings, roundabout and rural dressing
 - New game starts inside an abandoned Harrow End house
 
+### Polish pass
+
+- Chunk streaming now drops stale queue entries and loads several nearby chunks per tick
+- Spatial threat audio, skill bonuses, injury grip/combat scaling, rare antiviral treatment
+- House cabinets, wardrobes and movable chairs
+- Zombie avoidance around buildings and open doors
+- GLB character manifest path for later assets
+
 ### Architecture
 
 The `src/` tree follows the modular layout in the specification so later systems can slot in: core, XR, world, zombies, inventory, survival, combat, building, loot, audio, UI and save. Later-phase modules exist as stubs and are not gameplay-complete.

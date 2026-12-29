@@ -328,7 +328,7 @@ export class BuildingSystem {
       toast('Claimed the courtyard cottage.');
       return true;
     }
-    if (world?.mode === 'village') {
+    if (world?.mode === 'village' || world?.mode === 'county') {
       for (const b of world.chunks.buildings) {
         if (Math.hypot(player.rig.position.x - b.x, player.rig.position.z - b.z) < 5.5) {
           this.fortification.claim(`${b.x.toFixed(1)},${b.z.toFixed(1)}`);
@@ -495,9 +495,11 @@ export class BuildingSystem {
     const beds = [this.bed, ...this.fortification.boards.filter((b) => b.kind === 'bed').map((b) => b.mesh)];
     for (const bed of beds) {
       if (bed && player.rig.position.distanceTo(bed.position) < 1.4) {
-        survival.fatigue = Math.max(0, survival.fatigue - 0.45);
-        survival.health = Math.min(1, survival.health + 0.08);
-        toast('Rested on the bed.');
+        survival.fatigue = Math.max(0, survival.fatigue - 0.7);
+        survival.health = Math.min(1, survival.health + 0.12);
+        survival.stamina = 1;
+        if (survival.sleep) survival.sleep();
+        toast('Slept. Fatigue eased and time passed.');
         return true;
       }
     }

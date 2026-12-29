@@ -24,6 +24,7 @@ export class ChunkManager {
     this.props = countyProps();
     this.trees = countyTrees();
     this.vegetation = 1;
+    this.furniture = [];
   }
 
   setEnabled(on) {
@@ -39,6 +40,11 @@ export class ChunkManager {
     this.buildings = [];
     this.doors = [];
     this.windows = [];
+    this.furniture = [];
+  }
+
+  pruneFurniture() {
+    this.furniture = this.furniture.filter((mesh) => mesh.parent);
   }
 
   update(playerX, playerZ) {
@@ -52,9 +58,14 @@ export class ChunkManager {
         if (!this.active.has(key) && !this.queue.includes(key)) this.queue.push(key);
       }
     }
-    if (this.queue.length) {
+    this.queue = this.queue.filter((key) => needed.has(key));
+    let loaded = 0;
+    while (this.queue.length && loaded < 3) {
       const key = this.queue.shift();
-      if (!this.active.has(key)) this.load(key);
+      if (!this.active.has(key)) {
+        this.load(key);
+        loaded += 1;
+      }
     }
     for (const [key, chunk] of this.active) {
       const dx = Math.abs(chunk.cx - pcx);
@@ -107,6 +118,7 @@ export class ChunkManager {
       this.windows.push(...(built.windows || []));
       chunkDoors.push(built.door);
       chunkWindows.push(...(built.windows || []));
+      if (built.root.userData.furniture) this.furniture.push(built.root.userData.furniture);
     }
     for (const prop of this.props) {
       const [px, pz] = worldToChunk(prop.x, prop.z);
@@ -141,6 +153,7 @@ export class ChunkManager {
     const goneWindows = new Set(chunk.windows || []);
     this.doors = this.doors.filter((door) => !goneDoors.has(door));
     this.windows = this.windows.filter((win) => !goneWindows.has(win));
+    this.pruneFurniture();
     this.containers.containers = this.containers.containers.filter((record) => {
       let node = record.mesh;
       while (node) {
