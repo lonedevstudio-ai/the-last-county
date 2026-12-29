@@ -360,7 +360,7 @@ export class Game {
         const events = this.combat.handlePlayerHits(this.zombies.lastHits, this.grab, this.player, presenting, blocked);
         for (const event of events) {
           if (event.grapple) {
-            this.toast('A shambler has hold of your arm. Shove it off.');
+            this.toast(this.combat.grapple.piled() ? 'They are piling on. Shove them off or you will go down.' : 'A shambler has hold of your arm. Shove it off.');
             continue;
           }
           const side = event.hit?.side === 'left' ? 'left' : 'right';
@@ -407,6 +407,10 @@ export class Game {
         else this.audio.cue(first.reload || first.chamber ? 420 : 140, 0.07);
         this.toast(this.combatToast(first));
         if (first.bite) this.applyZombieWound(first.hand === 0 ? 'left' : 'right', false);
+        if (first.piled) {
+          this.locomotion.stamina = Math.max(0, this.locomotion.stamina - 0.12);
+          this.toast('Knocked down by the pile. Get up and shove.');
+        }
         if (!first.reload && !first.chamber && !first.eject && !first.dry) this.skills.add('combat', 1);
       }
       if (!this.combat.holdingFirearm(this.grab)) {
@@ -555,6 +559,7 @@ export class Game {
 
   applyDifficulty(name) {
     this.death.setDifficulty(name);
+    this.combat.applyDifficulty(name);
     this.infection.mode = this.death.settings.infection;
     const select = document.getElementById('set-difficulty');
     if (select) select.value = this.death.difficulty;
@@ -730,10 +735,15 @@ export class Game {
         game.zombies.setHunt(true);
         return { id: z.id, x: z.x, z: z.z, health: z.health, state: z.state };
       },
-      forceGrapple: () => {
-        const z = game.zombies.zombies.find((s) => s.state !== 'dead');
-        if (!z) return null;
-        return game.combat.grapple.tryStart({ zombie: z, side: 'right' }, game.player.rig.position, game.grab);
+      forceGrapple: (count = 1) => {
+        const living = game.zombies.zombies.filter((s) => s.state !== 'dead');
+        const started = [];
+        for (let i = 0; i < count; i++) {
+          const z = living[i];
+          if (!z) break;
+          started.push(game.combat.grapple.tryStart({ zombie: z, side: i === 0 ? 'right' : 'left' }, game.player.rig.position, game.grab));
+        }
+        return count === 1 ? started[0] : started;
       },
       holdItem: (type, hand = 1) => {
         const item = game.inventory.records.find((i) => i.type === type && !i.broken);
@@ -773,7 +783,10 @@ export class Game {
         lastHitZone: game.zombies.zombies.find((z) => z.hitZone)?.hitZone || null,
         lastHits: game.combat.lastHits,
         haptics: game.combat.haptics.last.slice(),
-        horde: { ...game.combat.horde.stats, event: !!game.combat.horde.event, attract: game.combat.horde.attract },
+        horde: { ...game.combat.horde.stats, event: !!game.combat.horde.event, attract: game.combat.horde.attract, threat: game.combat.horde.threat },
+        grabs: game.combat.grapple.grabs.length,
+        piled: game.combat.grapple.piled(),
+        difficulty: game.combat.difficulty,
         weapons: Object.keys(game.combat.melee.weapons),
         heldDurability: game.grab.held.map((mesh) => mesh?.userData.item ? {
           type: mesh.userData.item.type,

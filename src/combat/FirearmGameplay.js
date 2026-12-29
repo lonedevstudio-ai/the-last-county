@@ -19,11 +19,11 @@ export class FirearmGameplay {
     this._slide = new THREE.Vector3();
   }
 
-  giveStarter() {
-    this.ammo = this.magSize;
-    this.reserve = 6;
+  giveStarter(rounds = 3) {
+    this.ammo = Math.min(this.magSize, rounds);
+    this.reserve = 0;
     this.magIn = true;
-    this.chambered = true;
+    this.chambered = this.ammo > 0;
   }
 
   update(dt, grab) {
