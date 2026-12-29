@@ -16,6 +16,7 @@ export class Locomotion {
     this.height = PLAYER.defaultHeight;
     this.prevLeftClick = false;
     this.prevRightClick = false;
+    this.carryMass = 0;
   }
 
   toggleSprint() {
@@ -60,6 +61,7 @@ export class Locomotion {
     let speed = this.moveSpeed;
     if (this.sprinting) speed = this.sprintSpeed;
     if (this.crouching) speed = this.crouchSpeed;
+    speed *= Math.max(0.55, 1 - this.carryMass * 0.025);
 
     const lx = input.left.stickX;
     const ly = input.left.stickY;

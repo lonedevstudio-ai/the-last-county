@@ -8,6 +8,7 @@ import { PLAYER } from '../config.js';
 export class PhysicalGrab {
   constructor(scene) {
     this.scene = scene;
+    this.inventory = null;
     this.props = [];
     this.held = [null, null];
     this.prevHand = [new THREE.Vector3(), new THREE.Vector3()];
@@ -27,40 +28,7 @@ export class PhysicalGrab {
   }
 
   spawnTestProps() {
-    const crate = new THREE.Mesh(
-      new THREE.BoxGeometry(0.32, 0.32, 0.32),
-      new THREE.MeshLambertMaterial({ color: 0x6b5436 })
-    );
-    crate.position.set(0.6, 0.16, 6.4);
-    this.addProp(crate, 0.22);
-
-    const brick = new THREE.Mesh(
-      new THREE.BoxGeometry(0.22, 0.1, 0.1),
-      new THREE.MeshLambertMaterial({ color: 0x7a3b2c })
-    );
-    brick.position.set(-0.5, 0.05, 6.5);
-    this.addProp(brick, 0.14);
-
-    const can = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.05, 0.05, 0.14, 10),
-      new THREE.MeshLambertMaterial({ color: 0x6a7068 })
-    );
-    can.position.set(0.15, 0.07, 6.1);
-    this.addProp(can, 0.1);
-
-    const plank = new THREE.Mesh(
-      new THREE.BoxGeometry(0.7, 0.04, 0.12),
-      new THREE.MeshLambertMaterial({ color: 0x8a7350 })
-    );
-    plank.position.set(-0.1, 0.02, 5.7);
-    this.addProp(plank, 0.28);
-
-    const bottle = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.035, 0.04, 0.22, 8),
-      new THREE.MeshLambertMaterial({ color: 0x3d5a48 })
-    );
-    bottle.position.set(0.9, 0.11, 6.0);
-    this.addProp(bottle, 0.1);
+    /* Starter props are created by Inventory.spawnStarterItems in Phase 4. */
   }
 
   update(dt, input, player, presenting) {
@@ -73,6 +41,7 @@ export class PhysicalGrab {
       if (grip > 0.65) {
         if (!this.held[i]) this.tryGrab(i, this._pos);
         if (this.held[i]) {
+          if (this.held[i].parent !== this.scene) this.scene.attach(this.held[i]);
           this.held[i].position.copy(this._pos);
           this.held[i].userData.velocity.set(0, 0, 0);
         }
@@ -83,6 +52,7 @@ export class PhysicalGrab {
 
     for (const prop of this.props) {
       if (prop.userData.heldBy >= 0) continue;
+      if (prop.userData.item && prop.userData.item.stored) continue;
       const v = prop.userData.velocity;
       v.y += this.gravity * dt;
       prop.position.addScaledVector(v, dt);
@@ -102,13 +72,18 @@ export class PhysicalGrab {
     let bestD = PLAYER.grabRadius + 0.2;
     for (const prop of this.props) {
       if (prop.userData.heldBy >= 0) continue;
-      const d = prop.position.distanceTo(handPos);
+      if (prop.userData.item && prop.userData.item.stored && prop.userData.item.slot === 'backpack') continue;
+      prop.getWorldPosition(this._pos);
+      const d = this._pos.distanceTo(handPos);
       if (d < bestD + prop.userData.radius) {
         best = prop;
         bestD = d;
       }
     }
     if (!best) return;
+    if (best.userData.item && best.userData.item.slot && this.inventory) {
+      this.inventory.slots.detach(best.userData.item);
+    }
     best.userData.heldBy = handIndex;
     this.held[handIndex] = best;
   }
@@ -117,7 +92,8 @@ export class PhysicalGrab {
     const prop = this.held[handIndex];
     if (!prop) return;
     prop.userData.heldBy = -1;
-    prop.userData.velocity.copy(this.handVel[handIndex]).clampLength(0, 6);
+    const stored = this.inventory && this.inventory.onRelease(prop, this._pos);
+    if (!stored) prop.userData.velocity.copy(this.handVel[handIndex]).clampLength(0, 6);
     this.held[handIndex] = null;
   }
 }

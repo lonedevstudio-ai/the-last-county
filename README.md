@@ -2,7 +2,7 @@
 
 Single-player open-world British zombie survival for **Meta Quest 3**, played in the Quest Browser with WebXR, Three.js and plain JavaScript ES modules.
 
-This repository currently contains the **Phase 1 zombie crowd prototype**, **Phase 2 VR player foundation**, and **Phase 3 courtyard zombie gameplay** from the design specification. Later phases are scaffolded as modules so they can be added without rewriting the core.
+This repository currently contains the **Phase 1 zombie crowd prototype**, **Phase 2 VR player foundation**, **Phase 3 courtyard zombie gameplay**, and **Phase 4 physical inventory** from the design specification. Later phases are scaffolded as modules so they can be added without rewriting the core.
 
 **Headset performance has not been verified on a real Quest 3.** Desktop and headless Chromium numbers are not a substitute for standalone headset testing.
 
@@ -70,6 +70,8 @@ Settings, including hand calibration, are on the **Settings** panel. In VR the s
 
 **Hunt mode** turns on Phase 3 AI: sight cones, hearing, pursuit, search, swipe attacks, stagger/knockdown reactions, and local crowd separation. Crowd-count buttons return to the Phase 1 performance test. Desktop debug: **F** stagger the nearest shambler, **G** knockdown.
 
+**Inventory:** grab a courtyard item and release it near a hip, shoulder, chest or medical slot to attach it. Grab the backpack on your back, pull it forward, use trigger to open or close it, and release items into the open pack. Carry mass slows movement. Dropped items still fall under gravity.
+
 ## Desktop and mobile preview
 
 No install is required if the files are already served over HTTPS. For a local check, any static server is enough; the game itself does not need Node.
@@ -108,7 +110,7 @@ Useful URLs:
 | Snap turning | Implemented, default 30° |
 | Physical grabbing | Implemented for test props |
 | Natural item dropping | Implemented with gravity and simple floor bounce |
-| Inventory placement | Not in this milestone (Phase 4) |
+| Inventory placement | Pass for courtyard slots and backpack store. Full loot containers wait for later phases |
 | Zombie walking animations | Implemented (slow shamble) |
 | Faster shambling animations | Implemented |
 | Both arm attacks | Implemented as clips; combat damage is Phase 3/7 |
@@ -157,7 +159,7 @@ A source ZIP is available from GitHub: `https://github.com/lonedevstudio-ai/the-
 ## Next specification phases
 
 3. Zombie gameplay — courtyard implementation present; world-scale migration waits for the streamed map
-4. Physical inventory
+4. Physical inventory — courtyard slots, backpack and carry mass present; loot containers wait for the world phases
 5. World prototype
 6. Survival and medical
 7. Combat

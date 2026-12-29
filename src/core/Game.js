@@ -47,7 +47,7 @@ export class Game {
     this.calibration = new HandCalibration();
     this.locomotion = new Locomotion();
     this.grab = new PhysicalGrab(this.scene);
-    this.inventory = new Inventory();
+    this.inventory = null;
     this.survival = new SurvivalManager();
     this.combat = new CombatManager();
     this.building = new BuildingSystem();
@@ -68,7 +68,9 @@ export class Game {
 
   async boot() {
     this.menu.setStatus('Building courtyard and shamblers…');
-    this.grab.spawnTestProps();
+    this.inventory = new Inventory(this.scene, this.player.rig, this.grab);
+    this.grab.inventory = this.inventory;
+    this.inventory.spawnStarterItems();
     this.zombies.setCount(40);
     this.locomotion.height = this.calibration.height;
     this.player.applyCalibration(this.calibration);
@@ -211,6 +213,8 @@ export class Game {
       this.player.applyCalibration(this.calibration);
       this.player.update(dt, this.input, this.locomotion, presenting);
       this.grab.update(dt, this.input, this.player, presenting);
+      this.inventory.update(dt, this.input, this.player, presenting);
+      this.locomotion.carryMass = this.inventory.carryMass();
       const cam = presenting ? this.renderer.xr.getCamera() : this.camera;
       const sense = this.makeSense(cam, move);
       this._soundTimer += dt;
