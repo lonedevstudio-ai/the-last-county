@@ -6,7 +6,10 @@ const DEFS = {
   can: { mass: 0.4, volume: 1, color: 0x6a7068, size: [0.1, 0.14, 0.1], radius: 0.1 },
   plank: { mass: 1.6, volume: 2, color: 0x8a7350, size: [0.7, 0.04, 0.12], radius: 0.28 },
   bottle: { mass: 0.6, volume: 1, color: 0x3d5a48, size: [0.08, 0.22, 0.08], radius: 0.1 },
-  ration: { mass: 0.5, volume: 1, color: 0x6d5a38, size: [0.12, 0.06, 0.16], radius: 0.1 }
+  ration: { mass: 0.5, volume: 1, color: 0x6d5a38, size: [0.12, 0.06, 0.16], radius: 0.1 },
+  bat: { mass: 1.1, volume: 2, color: 0x6b4a2a, size: [0.08, 0.08, 0.78], radius: 0.3 },
+  hammer: { mass: 0.9, volume: 1, color: 0x55585c, size: [0.08, 0.08, 0.36], radius: 0.2 },
+  pipe: { mass: 1.4, volume: 2, color: 0x6a7068, size: [0.05, 0.05, 0.7], radius: 0.28 }
 };
 
 export class ItemManager {
@@ -18,8 +21,8 @@ export class ItemManager {
   create(type, position) {
     const def = DEFS[type];
     if (!def) throw new Error(`Unknown item ${type}`);
-    const geo = type === 'can' || type === 'bottle'
-      ? new THREE.CylinderGeometry(def.size[0] * 0.5, def.size[0] * 0.5, def.size[1], 8)
+    const geo = type === 'can' || type === 'bottle' || type === 'pipe' || type === 'bat' || type === 'hammer'
+      ? new THREE.CylinderGeometry(def.size[0] * 0.5, def.size[0] * 0.45, def.size[2], 8)
       : new THREE.BoxGeometry(def.size[0], def.size[1], def.size[2]);
     const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: def.color }));
     mesh.position.set(position.x, position.y, position.z);
@@ -31,7 +34,8 @@ export class ItemManager {
       radius: def.radius,
       mesh,
       stored: false,
-      slot: null
+      slot: null,
+      durability: 1
     };
     mesh.userData.item = item;
     this.items.set(item.id, item);

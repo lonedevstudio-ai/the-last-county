@@ -23,7 +23,10 @@ export class Inventory {
       ['can', 0.15, 0.07, 4.3],
       ['plank', -0.1, 0.02, 4.0],
       ['bottle', 0.9, 0.11, 4.2],
-      ['ration', 0.35, 0.04, 4.8]
+      ['ration', 0.35, 0.04, 4.8],
+      ['bat', 1.2, 0.08, 4.5],
+      ['hammer', -0.8, 0.06, 4.4],
+      ['pipe', 0.5, 0.05, 3.9]
     ];
     for (const [type, x, y, z] of placements) {
       const item = this.items.create(type, { x, y, z });
