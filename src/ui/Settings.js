@@ -15,6 +15,7 @@ export class SettingsPanel {
     const apply = () => this.apply();
     for (const id of [
       'set-height', 'set-move', 'set-snap', 'set-turn',
+      'set-difficulty', 'set-infection', 'set-death',
       'cal-l-x', 'cal-l-y', 'cal-l-z', 'cal-l-pitch', 'cal-l-yaw', 'cal-l-roll',
       'cal-r-x', 'cal-r-y', 'cal-r-z', 'cal-r-pitch', 'cal-r-yaw', 'cal-r-roll'
     ]) {
@@ -63,6 +64,18 @@ export class SettingsPanel {
     this.locomotion.moveSpeed = Number(r.getElementById('set-move').value);
     this.locomotion.snapTurnDeg = Number(r.getElementById('set-snap').value);
     this.locomotion.turnSensitivity = Number(r.getElementById('set-turn').value);
+    const difficulty = r.getElementById('set-difficulty')?.value;
+    const infection = r.getElementById('set-infection')?.value;
+    const deathMode = r.getElementById('set-death')?.value;
+    if (window.__LAST_COUNTY__?.game) {
+      const game = window.__LAST_COUNTY__.game;
+      if (difficulty) game.applyDifficulty(difficulty);
+      if (infection) {
+        game.death.settings.infection = infection;
+        game.infection.mode = infection;
+      }
+      if (deathMode) game.death.settings.mode = deathMode;
+    }
     this.readHand('l', this.calibration.left);
     this.readHand('r', this.calibration.right);
     this.calibration.save({

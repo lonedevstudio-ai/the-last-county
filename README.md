@@ -2,7 +2,7 @@
 
 Single-player open-world British zombie survival for **Meta Quest 3**, played in the Quest Browser with WebXR, Three.js and plain JavaScript ES modules.
 
-This repository currently contains Phases 1–9: crowd, VR player, zombie gameplay, physical inventory, the 2 km county, survival, combat and base building. See `SPEC_COVERAGE.md` for every spec bullet. Persistence and polish are Phase 10.
+This repository currently contains Phases 1–10 systems: crowd, VR player, the 2 km county, survival, combat, base building, IndexedDB saves, death settings and menus. See `SPEC_COVERAGE.md` for every spec bullet and remaining gaps.
 
 **Headset performance has not been verified on a real Quest 3.** Desktop and headless Chromium numbers are not a substitute for standalone headset testing.
 
@@ -76,6 +76,14 @@ Quest: grip to grab, second grip for a two-handed weapon, trigger to use the hel
 - Spatial zombie groans and weather cues
 
 Use **Last County** in the HUD, or `?autostart=1&mode=county`.
+
+### Phase 10 — persistence and menus
+
+- IndexedDB world saves with backup recovery, autosave, export and import
+- Death: persistent world, dropped kit, new survivor; checkpoint and permanent options
+- Difficulty presets: Casual, Survivor, Hardcore, Custom
+- Main menu: New game, Continue, Load, Difficulty, Controls, Credits, Enter VR
+- Pause on Y: save, load, export, import, settings
 
 ### Architecture
 
@@ -209,4 +217,4 @@ A source ZIP is available from GitHub: `https://github.com/lonedevstudio-ai/the-
 7. Combat — physical melee, firearm, defence and armour
 8. Base building — fortify, construct, craft and farm
 9. Complete initial world — 2 km county, loot, weather, audio and day/night
-10. Persistence and polish
+10. Persistence and polish — IndexedDB saves, death, difficulty and menus

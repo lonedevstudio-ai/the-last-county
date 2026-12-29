@@ -1,7 +1,7 @@
 /** Tunable constants for THE LAST COUNTY. Later phases should extend this file rather than scatter magic numbers. */
 
 export const GAME_TITLE = 'THE LAST COUNTY';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const SAVE_DB = 'the-last-county';
 export const SAVE_STORE = 'saves';
 
