@@ -5,6 +5,7 @@ import { ZombieLOD } from './ZombieLOD.js';
 import { CrowdRenderer } from './CrowdRenderer.js';
 import { ZombieAI } from './ZombieAI.js';
 import { ZombiePopulation } from './ZombiePopulation.js';
+import { SpatialGrid } from '../core/SpatialGrid.js';
 import {
   ANIM,
   ANIM_LIST,
@@ -33,18 +34,22 @@ function makeZombie(index) {
     previewAnim: null,
     mode: 'idle',
     appearanceTiming: 1,
-    lastAnimFrame: -1
+    lastAnimFrame: -1,
+    state: 'idle',
+    health: 3
   };
 }
 
 export class ZombieManager {
-  constructor(scene) {
+  constructor(scene, navigation) {
     this.scene = scene;
+    this.navigation = navigation;
     this.model = new ZombieModel();
     this.lod = new ZombieLOD();
     this.renderer = new CrowdRenderer(scene, this.model);
-    this.ai = new ZombieAI();
+    this.ai = new ZombieAI(navigation);
     this.population = new ZombiePopulation();
+    this.grid = new SpatialGrid(3);
     this.zombies = [];
     this.count = 0;
     this.lineup = false;
@@ -52,6 +57,12 @@ export class ZombieManager {
     this.previewIndex = 0;
     this.frame = 0;
     this.cameraPos = { x: 0, y: 1.7, z: 8 };
+    this.lastHits = [];
+  }
+
+  setHunt(enabled) {
+    this.ai.hunt = !!enabled;
+    this.lineup = false;
   }
 
   setCount(count) {
@@ -73,6 +84,7 @@ export class ZombieManager {
   showLineup() {
     this.setCount(6);
     this.lineup = true;
+    this.ai.hunt = false;
     for (let i = 0; i < 6; i++) {
       const z = this.zombies[i];
       z.appearance = i;
@@ -93,20 +105,37 @@ export class ZombieManager {
     }
   }
 
-  update(dt, time, camera) {
+  rebuildGrid() {
+    this.grid.clear();
+    for (const z of this.zombies) this.grid.insert(z, z.x, z.z);
+  }
+
+  update(dt, time, camera, sense = null) {
     this.frame += 1;
     this.cameraPos.x = camera.position.x;
     this.cameraPos.y = camera.position.y;
     this.cameraPos.z = camera.position.z;
+    this.lastHits = [];
+    this.ai.decaySounds(dt);
 
     if (this.animPreview && this.frame % 90 === 0) {
       this.previewIndex = (this.previewIndex + 1) % ANIM_LIST.length;
     }
 
+    this.rebuildGrid();
+    if (this.ai.hunt) this.population.update(dt, this.zombies);
+
     this.renderer.beginFrame();
     let boneRow = 0;
     for (const z of this.zombies) {
       const appearance = appearanceByIndex(z.appearance);
+      const dx = z.x - camera.position.x;
+      const dz = z.z - camera.position.z;
+      const dist = Math.hypot(dx, dz);
+      const stride = this.lod.animStride(dist);
+      const geoLod = this.lineup ? 0 : this.lod.geometryLod(dist);
+      const aiStride = dist < 15 ? 1 : dist < 40 ? 2 : 4;
+
       if (this.animPreview) {
         const clip = ANIM_LIST[this.previewIndex];
         if (z.desiredAnim !== clip) {
@@ -117,14 +146,16 @@ export class ZombieManager {
         }
         z.previewAnim = clip;
       } else if (!this.lineup) {
-        this.ai.update(z, dt, time);
+        if (this.ai.hunt && sense) {
+          if ((this.frame + z.id) % aiStride === 0) {
+            const hit = this.ai.updateHunt(z, dt * aiStride, time, sense);
+            if (hit) this.lastHits.push(hit);
+          }
+          this.navigation.separate(z, this.grid);
+        } else {
+          this.ai.updateCrowd(z, dt, time);
+        }
       }
-
-      const dx = z.x - camera.position.x;
-      const dz = z.z - camera.position.z;
-      const dist = Math.hypot(dx, dz);
-      const stride = this.lod.animStride(dist);
-      const geoLod = this.lineup ? 0 : this.lod.geometryLod(dist);
 
       if (z.desiredAnim !== z.anim && z.blend >= 1) {
         z.anim = z.desiredAnim;
@@ -151,11 +182,29 @@ export class ZombieManager {
     this.renderer.endFrame();
   }
 
+  reactNearest(x, z, force = 1) {
+    let best = null;
+    let bestD = 2.2;
+    for (const zombie of this.zombies) {
+      const d = Math.hypot(zombie.x - x, zombie.z - z);
+      if (d < bestD) {
+        best = zombie;
+        bestD = d;
+      }
+    }
+    if (best) this.ai.react(best, force);
+    return best;
+  }
+
   stats() {
+    const states = {};
+    for (const z of this.zombies) states[z.state] = (states[z.state] || 0) + 1;
     return {
       zombies: this.count,
       lod: this.lod.label(this.renderer.lodCounts),
-      triangleReport: this.model.report()
+      triangleReport: this.model.report(),
+      hunt: this.ai.hunt,
+      states
     };
   }
 }

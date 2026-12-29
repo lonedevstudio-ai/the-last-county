@@ -2,7 +2,7 @@
 
 Single-player open-world British zombie survival for **Meta Quest 3**, played in the Quest Browser with WebXR, Three.js and plain JavaScript ES modules.
 
-This repository currently contains the **Phase 1 zombie crowd prototype** and **Phase 2 VR player foundation** from the design specification. Later phases are scaffolded as modules so they can be added without rewriting the core.
+This repository currently contains the **Phase 1 zombie crowd prototype**, **Phase 2 VR player foundation**, and **Phase 3 courtyard zombie gameplay** from the design specification. Later phases are scaffolded as modules so they can be added without rewriting the core.
 
 **Headset performance has not been verified on a real Quest 3.** Desktop and headless Chromium numbers are not a substitute for standalone headset testing.
 
@@ -68,6 +68,8 @@ Sprint cancels crouch. Crouch cancels sprint. A simple stamina pool stops sprint
 
 Settings, including hand calibration, are on the **Settings** panel. In VR the same diagnostics appear on a panel in front of the headset.
 
+**Hunt mode** turns on Phase 3 AI: sight cones, hearing, pursuit, search, swipe attacks, stagger/knockdown reactions, and local crowd separation. Crowd-count buttons return to the Phase 1 performance test. Desktop debug: **F** stagger the nearest shambler, **G** knockdown.
+
 ## Desktop and mobile preview
 
 No install is required if the files are already served over HTTPS. For a local check, any static server is enough; the game itself does not need Node.
@@ -110,8 +112,8 @@ Useful URLs:
 | Zombie walking animations | Implemented (slow shamble) |
 | Faster shambling animations | Implemented |
 | Both arm attacks | Implemented as clips; combat damage is Phase 3/7 |
-| Attack damage timing | Hit window stored; damage application not yet live |
-| Zombie navigation | Phase 1 wander only; full navigation is Phase 3 |
+| Attack damage timing | Pass in hunt mode — one hit per swipe during the swing window |
+| Zombie navigation | Pass for courtyard bounds, steering and separation. Building/door navigation waits for later world phases |
 | Zombie crowd performance | 10/20/40/60 run in desktop preview. **Quest 3 frame rate not verified** |
 | World streaming / terrain / buildings / doors / containers | Not in this milestone |
 | Arm injuries / medical / infection | Not in this milestone |
@@ -154,7 +156,7 @@ A source ZIP is available from GitHub: `https://github.com/lonedevstudio-ai/the-
 
 ## Next specification phases
 
-3. Zombie gameplay (detection, navigation, pursuit, attacks, reactions, population)
+3. Zombie gameplay — courtyard implementation present; world-scale migration waits for the streamed map
 4. Physical inventory
 5. World prototype
 6. Survival and medical

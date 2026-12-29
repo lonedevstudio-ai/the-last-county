@@ -36,7 +36,11 @@ export class Game {
     this.perf = new PerformanceManager();
     this.grid = new SpatialGrid(4);
     this.world = new WorldManager(this.scene);
-    this.zombies = new ZombieManager(this.scene);
+    this.zombies = new ZombieManager(this.scene, this.world.navigation);
+    this.playerHits = 0;
+    this.hunt = false;
+    this._sensePos = new THREE.Vector3();
+    this._soundTimer = 0;
     this.xr = new XRManager(this.renderer);
     this.input = new ControllerInput();
     this.player = new PlayerRig(this.scene, this.camera, this.renderer);
@@ -117,6 +121,13 @@ export class Game {
       this.zombies.cycleAnimations();
       this.toast(this.zombies.animPreview ? 'Cycling idle, shambles, swipes, stagger, knockdown, recovery, death.' : 'Crowd behaviour restored.');
     });
+    document.getElementById('btn-hunt').addEventListener('click', () => {
+      this.hunt = !this.hunt;
+      this.zombies.setHunt(this.hunt);
+      document.getElementById('btn-hunt').classList.toggle('active', this.hunt);
+      this.modeLabel.textContent = this.hunt ? 'Hunt mode · sight and sound' : `Crowd test · ${this.zombies.count} shamblers`;
+      this.toast(this.hunt ? 'Hunt mode: zombies use sight, sound and local navigation.' : 'Crowd test restored.');
+    });
     this.canvas.addEventListener('click', () => {
       if (!this.started || this.renderer.xr.isPresenting) return;
       if (document.pointerLockElement !== this.canvas) this.canvas.requestPointerLock?.();
@@ -159,6 +170,9 @@ export class Game {
 
   setCrowd(count) {
     this.zombies.setCount(count);
+    this.hunt = false;
+    this.zombies.setHunt(false);
+    document.getElementById('btn-hunt')?.classList.remove('active');
     this.modeLabel.textContent = `Crowd test · ${count} shamblers`;
     for (const n of CROWD_COUNTS) {
       document.getElementById(`btn-crowd-${n}`).classList.toggle('active', n === count);
@@ -193,12 +207,31 @@ export class Game {
 
     if (this.started && !this.pause.open) {
       this.updateDesktopLook(dt, presenting);
-      this.locomotion.update(dt, this.input, this.player.rig);
+      const move = this.locomotion.update(dt, this.input, this.player.rig);
       this.player.applyCalibration(this.calibration);
       this.player.update(dt, this.input, this.locomotion, presenting);
       this.grab.update(dt, this.input, this.player, presenting);
       const cam = presenting ? this.renderer.xr.getCamera() : this.camera;
-      this.zombies.update(dt, time * 0.001, cam);
+      const sense = this.makeSense(cam, move);
+      this._soundTimer += dt;
+      if (this.hunt && move && move.moving && this._soundTimer > 0.28) {
+        const radius = this.locomotion.sprinting ? 14 : this.locomotion.crouching ? 3 : 6.5;
+        this.zombies.ai.emitSound(sense.x, sense.z, radius);
+        this._soundTimer = 0;
+      }
+      this.zombies.update(dt, time * 0.001, cam, sense);
+      if (this.zombies.lastHits.length) {
+        this.playerHits += this.zombies.lastHits.length;
+        this.toast(`Hit by a shambler (${this.playerHits}).`);
+      }
+      if (this.input.keys.has('KeyF')) {
+        this.zombies.reactNearest(sense.x, sense.z, 1);
+        this.input.keys.delete('KeyF');
+      }
+      if (this.input.keys.has('KeyG')) {
+        this.zombies.reactNearest(sense.x, sense.z, 2);
+        this.input.keys.delete('KeyG');
+      }
       this.world.update(dt);
     } else {
       const cam = presenting ? this.renderer.xr.getCamera() : this.camera;
@@ -218,6 +251,17 @@ export class Game {
     const zstats = this.zombies.stats();
     this.hud.update(this.perf.snapshot({ zombies: zstats.zombies, lod: zstats.lod }));
     this.hud.setVrVisible(presenting);
+  }
+
+  makeSense(camera, move) {
+    camera.getWorldPosition(this._sensePos);
+    return {
+      x: this._sensePos.x,
+      z: this._sensePos.z,
+      crouching: this.locomotion.crouching,
+      sprinting: this.locomotion.sprinting,
+      moving: !!(move && move.moving)
+    };
   }
 
   updateDesktopLook(dt, presenting) {
@@ -246,6 +290,10 @@ export class Game {
       game,
       setCount: (n) => game.setCrowd(n),
       showLineup: () => game.zombies.showLineup(),
+      setHunt: (on) => {
+        game.hunt = !!on;
+        game.zombies.setHunt(game.hunt);
+      },
       stats: () => game.perf.snapshot(game.zombies.stats()),
       triangleReport: () => game.zombies.model.report(),
       rendererTriangles: () => game.perf.triangles,
