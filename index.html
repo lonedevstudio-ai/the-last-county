@@ -115,6 +115,21 @@
           <option value="fatal">Fatal</option>
         </select>
       </label>
+      <label>Resolution scale <input id="set-res" type="range" min="0.6" max="1.25" step="0.05" value="1"></label>
+      <label>Zombie cap <input id="set-zcap" type="range" min="10" max="60" step="1" value="40"></label>
+      <label>View distance <input id="set-view" type="range" min="1" max="3" step="1" value="2"></label>
+      <label>Vegetation <input id="set-veg" type="range" min="0.2" max="1" step="0.1" value="1"></label>
+      <label>Shadows
+        <select id="set-shadows"><option value="0" selected>Off</option><option value="1">On</option></select>
+      </label>
+      <label>Textures
+        <select id="set-tex"><option value="0.6">Low</option><option value="1" selected>High</option></select>
+      </label>
+      <label>Weather effects <input id="set-weather" type="range" min="0" max="1" step="0.1" value="1"></label>
+      <label>Animation detail <input id="set-animq" type="range" min="0.5" max="1" step="0.1" value="1"></label>
+      <label>Seated mode
+        <select id="set-seated"><option value="0" selected>Standing</option><option value="1">Seated</option></select>
+      </label>
       <label>Death mode
         <select id="set-death">
           <option value="persistent" selected>New survivor, persistent world</option>

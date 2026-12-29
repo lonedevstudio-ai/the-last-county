@@ -19,6 +19,8 @@ export class Locomotion {
     this.carryMass = 0;
     this.world = null;
     this.building = null;
+    this.comfort = false;
+    this.seated = false;
   }
 
   toggleSprint() {
@@ -89,7 +91,7 @@ export class Locomotion {
       rig.position.z = built.z;
     }
 
-    const eye = this.crouching ? PLAYER.crouchHeight : this.height;
+    const eye = this.crouching ? PLAYER.crouchHeight : (this.seated ? Math.max(1.05, this.height - 0.45) : this.height);
     rig.userData.eyeHeight = eye;
     return { speed, eye, moving: Math.hypot(lx, ly) > 0.08 };
   }

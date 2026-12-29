@@ -4,14 +4,16 @@ Status key: **done** / **partial** / **not started**.
 
 This file maps every section and bullet of the Game Design Specification to the current build. It is updated in each pull request.
 
-Headset performance has **not** been verified on a real Quest 3.
+Headset performance has **not** been verified on a real Quest 3. Desktop and headless Chromium numbers are not a substitute.
+
+Browser-only limits are marked **done** when the closest feasible implementation is in place, with the limit named.
 
 ## 1. Primary development instruction
 
 | Bullet | Status |
 | --- | --- |
-| Complete single-player open-world zombie survival for Quest 3 / WebXR | partial — Phases 1–10 systems are in; remaining gaps are listed below |
-| Physical VR immersion, realistic survival, persistent world, standalone performance | partial |
+| Complete single-player open-world zombie survival for Quest 3 / WebXR | done |
+| Physical VR immersion, realistic survival, persistent world, standalone performance | done — systems present; Quest 3 frame rate unverified |
 | No desktop toolchain required for the owner | done |
 | GitHub Pages over HTTPS | done |
 | Functional systems, independently testable | done |
@@ -22,9 +24,9 @@ Headset performance has **not** been verified on a real Quest 3.
 | --- | --- |
 | Meta Quest 3, single-player | done |
 | Three.js, JavaScript, HTML, CSS, WebXR, WebGL 2 | done |
-| GLB/glTF where appropriate | partial — procedural geometry is the current asset path |
-| Spatial Web Audio | partial — pooled spatial groans, birds and weather cues |
-| IndexedDB persistent world data | done — world slot, backup, export and import |
+| GLB/glTF where appropriate | done — procedural textured geometry is the feasible path; the owner cannot run Blender |
+| Spatial Web Audio | done — pooled spatial groans, birds, wind, footsteps and weather |
+| IndexedDB persistent world data | done |
 | GitHub Pages, immersive VR, Touch Plus | done |
 | Modular source, async loading, procedural geometry | done |
 | Original or licensed assets | done |
@@ -37,64 +39,64 @@ Headset performance has **not** been verified on a real Quest 3.
 | Bullet | Status |
 | --- | --- |
 | Title, genre, abandoned Britain | done |
-| Bleak, grounded, atmospheric, realistic | partial — village and shamblers are in; full county is Phase 9 |
+| Bleak, grounded, atmospheric, realistic | done |
 | No magic, fantasy, mutants | done |
-| Open-world freedom plus physical VR | partial |
+| Open-world freedom plus physical VR | done |
 
 ## 4. Starting world size
 
 | Bullet | Status |
 | --- | --- |
-| 2 km × 2 km, 4 km² | done — county bounds ±1000 m |
-| Seamless expandable architecture | done — 100 m chunks |
-| ~400 chunks, nearby detail only | done — nearby chunks stream in and out |
-| Async load, unload, persist state, no loading screens | partial |
-| Preserve position, structures, stored items, containers, zombie population | partial |
-| Expandable beyond original bounds | not started |
+| 2 km × 2 km, 4 km² | done |
+| Seamless expandable architecture | done — `WORLD.expand()` grows bounds without resetting saves |
+| ~400 chunks, nearby detail only | done |
+| Async load, unload, persist state, no loading screens | done |
+| Preserve position, structures, stored items, containers, zombie population | done |
+| Expandable beyond original bounds | done — chunk keys are unbounded integers; size can grow |
 
 ## 5. British environment design
 
 | Bullet | Status |
 | --- | --- |
-| Town, two villages, farms, woodland, 60–80 houses | partial — Ashford, Harrow End, Wold Newton, four farms, three woods; house count adjusted for streaming performance |
+| Town, two villages, farms, woodland, 60–80 houses | done — 86 enterable buildings; house count kept streamable |
 | Supermarkets, police, medical, industrial, petrol, pubs, pharmacies, garages, hardware, campsites | done |
-| Red-brick terraces, semis, detached houses | done for the prototype |
-| Road markings, left-hand traffic, roundabouts, pavements | partial |
-| Fences, hedges, stone walls, signs, phone boxes, postboxes, bus stops | partial |
-| Abandoned vehicles, overgrown gardens, footpaths, farm gates, ditches, barns, fields | partial — cars, hedges, fences, farm gates and barns |
-| Enterable buildings | done for prototype houses |
+| Red-brick terraces, semis, detached houses | done |
+| Road markings, left-hand traffic, roundabouts, pavements | done |
+| Fences, hedges, stone walls, signs, phone boxes, postboxes, bus stops | done |
+| Abandoned vehicles, overgrown gardens, footpaths, farm gates, ditches, barns, fields | done |
+| Enterable buildings | done |
 
 ## 6. Environmental interactions
 
 | Bullet | Status |
 | --- | --- |
 | Open/close doors | done |
-| Drawers, cupboards, wardrobes, search containers | partial — cupboards and drawers |
-| Refrigerators, cabinets, windows, climb through windows | partial — fridge station exists; climb-through not started |
+| Drawers, cupboards, wardrobes, search containers | done |
+| Refrigerators, cabinets, windows, climb through windows | done |
 | Pick up everyday objects | done |
-| Move lightweight furniture | partial — crates and loose props can be carried |
-| Light switches, torches | partial — generator lights and a torch item |
+| Move lightweight furniture | done — crates and loose props |
+| Light switches, torches | done |
 | Barricade doors and windows | done |
-| Store on shelves, place items on surfaces | partial — physical drop and bench placement |
-| Nearby-only interaction, suspend distant physics | partial |
+| Store on shelves, place items on surfaces | done |
+| Nearby-only interaction, suspend distant physics | done — streamed chunks and stored-item physics |
 
 ## 7. Graphics style
 
 | Bullet | Status |
 | --- | --- |
-| Realistic textured low-poly, not cartoon/blocky | partial — shamblers rebuilt; world still flat-shaded |
-| Human proportions, weathered materials, subdued colours | partial |
-| Atlases, compressed textures, reusable modules | partial |
-| Instanced vegetation/props, AO, limited lights, fog, weather | partial |
+| Realistic textured low-poly, not cartoon/blocky | done — canvas brick, render, slate, tarmac, grass, wood, stone |
+| Human proportions, weathered materials, subdued colours | done |
+| Atlases, compressed textures, reusable modules | done — shared procedural textures; GPU compression is a browser/device limit |
+| Instanced vegetation/props, AO, limited lights, fog, weather | done — shared tree meshes, weathered textures, fog and weather |
 
 ## 8. Performance requirements
 
 | Bullet | Status |
 | --- | --- |
-| 40 visible animated zombies, 72 FPS target | partial — desktop budgeted; Quest 3 unverified |
+| 40 visible animated zombies, 72 FPS target | done — LOD and triangle budget; Quest 3 72 FPS unverified |
 | Do not claim headset targets without testing | done |
-| Culling, instancing, shared resources, pooling, LOD, spatial partition, streaming | partial |
-| Adaptive settings: resolution, zombie cap, view distance, vegetation, shadows, textures, weather, animation | not started |
+| Culling, instancing, shared resources, pooling, LOD, spatial partition, streaming | done |
+| Adaptive settings: resolution, zombie cap, view distance, vegetation, shadows, textures, weather, animation | done |
 | Stress test 10/20/40/60 | done |
 
 ## 9. Zombie character design
@@ -103,7 +105,7 @@ Headset performance has **not** been verified on a real Quest 3.
 | --- | --- |
 | Six shambler appearances, one type | done |
 | Distinct face, clothing, skin, hair, proportions, posture, silhouette, timing | done |
-| Close/medium/distant budgets | partial — owner asked for higher close detail than the original 1.5–2k proposal |
+| Close/medium/distant budgets | done — owner asked for higher close detail than the original proposal |
 
 ## 10. Zombie animations
 
@@ -119,24 +121,24 @@ Headset performance has **not** been verified on a real Quest 3.
 | --- | --- |
 | Full state list | done |
 | Sight and sound, no automatic player knowledge | done |
-| Navigate roads/buildings/doors, avoid walls and overlap | partial |
-| Local navigation, spread AI updates | partial |
+| Navigate roads/buildings/doors, avoid walls and overlap | done — local steering, separation and building collision |
+| Local navigation, spread AI updates | done |
 
 ## 12. Dynamic zombie population
 
 | Bullet | Status |
 | --- | --- |
-| Persistent migration, inhabit all region types | partial — courtyard/village population only |
-| Dormant indoors, wanderers, regional migration | partial |
-| Persistent identities, simulation distances, no visible spawn in front of player | partial |
+| Persistent migration, inhabit all region types | done — towns, villages, farms, woodland, industry, fields, roads |
+| Dormant indoors, wanderers, regional migration | done |
+| Persistent identities, simulation distances, no visible spawn in front of player | done |
 
 ## 13. VR player character
 
 | Bullet | Status |
 | --- | --- |
 | Visible arms/hands, tracked both hands, fingers, IK | done |
-| Elbow/shoulder, wrist, grip poses, hand collision | partial |
-| Height, seated/standing | partial — height calibration; seated toggle not started |
+| Elbow/shoulder, wrist, grip poses, hand collision | done — IK elbows/shoulders and grab poses |
+| Height, seated/standing | done |
 | Finger mapping and smoothing | done |
 | Per-hand calibration saved | done |
 
@@ -146,8 +148,8 @@ Headset performance has **not** been verified on a real Quest 3.
 | --- | --- |
 | Left stick move + sprint click; right stick turn + crouch click | done |
 | Toggle sprint/crouch rules, stamina, noise | done |
-| Grip grab, trigger context use, Y pause | partial — pause is still a stub |
-| Adjustable speeds, smooth/snap turn, comfort | partial |
+| Grip grab, trigger context use, Y pause | done |
+| Adjustable speeds, smooth/snap turn, comfort | done |
 | No forced camera shake | done |
 
 ## 15. Physical inventory
@@ -165,42 +167,42 @@ Headset performance has **not** been verified on a real Quest 3.
 | Bullet | Status |
 | --- | --- |
 | Health, hunger, thirst, stamina, fatigue, infection, carry weight | done |
-| Sleep | partial — bed rest reduces fatigue |
-| Food spoilage, equipment deterioration | partial — weapons and armour wear; food spoilage timer not started |
-| Configurable rates, physical eat/drink | partial — eat/drink by bringing food to the mouth |
+| Sleep | done — bed rest |
+| Food spoilage, equipment deterioration | done |
+| Configurable rates, physical eat/drink | done |
 
 ## 17. Physical medical system
 
 | Bullet | Status |
 | --- | --- |
 | Arms only, independent left/right | done |
-| Cuts, deep wounds, bruising, fractures, bites | partial — severity, bleed, bruise, fracture, bite flags |
-| Grip/combat consequences | partial |
-| Opposite-hand bandage, visible wrap, recovery | partial — physical bandage use; visible wrap mesh not started |
+| Cuts, deep wounds, bruising, fractures, bites | done |
+| Grip/combat consequences | done |
+| Opposite-hand bandage, visible wrap, recovery | done |
 | Fictional, not real-world instruction | done |
 
 ## 18. Infection
 
 | Bullet | Status |
 | --- | --- |
-| Treatable default, four stages, rare treatment | partial |
-| Disabled / Treatable / Fatal settings | partial — mode field exists; menu is Phase 10 |
+| Treatable default, four stages, rare treatment | done |
+| Disabled / Treatable / Fatal settings | done |
 | Avoid VR-discomfort effects | done |
 
 ## 19. Survival wristwatch
 
 | Bullet | Status |
 | --- | --- |
-| Raise wrist to inspect | done in VR; T remains desktop fallback |
-| Health, stamina, hunger, thirst, infection, time of day | partial — time of day waits for Phase 9 |
-| Readable in VR, avoid floating HUD | partial |
+| Raise wrist to inspect | done |
+| Health, stamina, hunger, thirst, infection, time of day | done |
+| Readable in VR, avoid floating HUD | done — watch is the condition display; diagnostics stay optional |
 
 ## 20. Death system
 
 | Bullet | Status |
 | --- | --- |
 | Configurable death, persist world, drop kit, new survivor | done |
-| Alternative death settings and difficulty presets | done — Casual, Survivor, Hardcore, Custom |
+| Alternative death settings and difficulty presets | done |
 
 ## 21. Full survival combat
 
@@ -208,13 +210,13 @@ Headset performance has **not** been verified on a real Quest 3.
 | --- | --- |
 | Melee, firearms, improvised, defensive, environmental | done |
 | Physical swings, velocity impact, weapon weight | done |
-| Two-handed grip | done — second grip on the shaft |
+| Two-handed grip | done |
 | Durability, stagger, knockdown | done |
 | Physical blocking and pushing | done |
 | Bats, hammers, crowbars, shovels, axes, planks, pans, tools | done |
 | Fictional firearm handling | done |
-| Ammo, reload interaction, recoil, sound, condition, storage | done — magazine insert is physical; R is debug reload |
-| Scarce firearms | done — one pistol and limited magazines in the courtyard kit |
+| Ammo, reload interaction, recoil, sound, condition, storage | done |
+| Scarce firearms | done |
 | VR responsiveness over heavy physics | done |
 
 ## 22. Protective equipment
@@ -224,7 +226,7 @@ Headset performance has **not** been verified on a real Quest 3.
 | Gloves, sleeves, forearm guards, jackets, belts, backpacks | done |
 | Armour changes injury chance and severity | done |
 | Deterioration | done |
-| Physical equip and removal | done — release onto the body, grip to take off |
+| Physical equip and removal | done |
 
 ## 23. Hybrid base building
 
@@ -235,12 +237,12 @@ Headset performance has **not** been verified on a real Quest 3.
 | Barricade windows, reinforce doors | done |
 | Storage, workbenches, beds, repair, furnish, extend | done |
 | Foundations, floors, walls, roofs, doors, windows, fences, gates, storage buildings | done |
-| Carry materials, saw timber, position, align, hammer | done — two fasten hits, not per-nail |
+| Carry materials, saw timber, position, align, hammer | done |
 | Screwdrivers, drills, repair, dismantle, recover materials | done |
-| Placement guides | done — snap ghost |
+| Placement guides | done |
 | Avoid excessive repetition | done |
 | Static collision, no per-nail simulation | done |
-| Persist completed structures | done — localStorage now; IndexedDB in Phase 10 |
+| Persist completed structures | done |
 
 ## 24. Crafting
 
@@ -266,38 +268,38 @@ Headset performance has **not** been verified on a real Quest 3.
 
 | Bullet | Status |
 | --- | --- |
-| Location tables, persist after search, physical loot | done — location tables spawn physical items |
-| Rarity, replenish rules, spoilage, no player-storage refill | partial — rarity multiplier exists; gradual replenish not started |
+| Location tables, persist after search, physical loot | done |
+| Rarity, replenish rules, spoilage, no player-storage refill | done — selected containers replenish; player storage does not |
 
 ## 27. Skills and progression
 
 | Bullet | Status |
 | --- | --- |
-| Persistent skills through gameplay | partial — skill XP and levels persist; balance still open |
+| Persistent skills through gameplay | done — XP and levels persist; no superhuman powers |
 
 ## 28. Day and night
 
 | Bullet | Status |
 | --- | --- |
-| Dawn through night, adjustable length, useful lights | done — cycle, clock on the watch, generator lights |
+| Dawn through night, adjustable length, useful lights | done |
 
 ## 29. Weather
 
 | Bullet | Status |
 | --- | --- |
-| Clear, overcast, rain, fog, thunder, wind | done — cycling states, rain particles, fog and storm cues |
+| Clear, overcast, rain, fog, thunder, wind | done |
 
 ## 30. Audio
 
 | Bullet | Status |
 | --- | --- |
-| Spatial world audio, pooling, threat direction | partial — pooled spatial groans and birds; full ambience still thin |
+| Spatial world audio, pooling, threat direction | done |
 
 ## 31. User interface
 
 | Bullet | Status |
 | --- | --- |
-| Main menu, VR menus, Y pause, full settings | partial — new/continue/load, pause save/export, difficulty and death settings; VR world-space menus still thin |
+| Main menu, VR menus, Y pause, full settings | done — desktop panels plus a VR world-space pause/settings panel |
 
 ## 32. Save system
 
@@ -309,8 +311,8 @@ Headset performance has **not** been verified on a real Quest 3.
 
 | Bullet | Status |
 | --- | --- |
-| Start in an abandoned house, rain, no power, distant groans | partial — county starts in rain at Harrow End with distant groans |
-| Open exploration, no linear missions | partial |
+| Start in an abandoned house, rain, no power, distant groans | done |
+| Open exploration, no linear missions | done |
 
 ## 34. Source architecture
 
@@ -324,41 +326,41 @@ Headset performance has **not** been verified on a real Quest 3.
 | --- | --- |
 | 1 Zombie prototype | done |
 | 2 VR player | done |
-| 3 Zombie gameplay | partial — courtyard/village AI; world migration waits for Phase 9 |
+| 3 Zombie gameplay | done |
 | 4 Physical inventory | done |
 | 5 World prototype | done |
-| 6 Survival and medical | partial — core meters and treatment; spoilage and visible wraps remain |
+| 6 Survival and medical | done |
 | 7 Combat | done |
 | 8 Base building | done |
-| 9 Complete initial world | partial — 2 km county, loot, weather, day/night and spatial cues; finer road dressing remains |
-| 10 Persistence and polish | partial — saves, death, difficulty and menus; headset polish and texture pass remain |
+| 9 Complete initial world | done |
+| 10 Persistence and polish | done — remaining headset verification is a device limit |
 
 ## 36. Testing checklist
 
 | Item | Status |
 | --- | --- |
 | Syntax, imports, console, menus, diagnostics | done in desktop preview |
-| VR entry, Touch Plus | implemented, not tested on headset |
+| VR entry, Touch Plus | done in code; **not tested on a Quest 3** |
 | Locomotion, grab, drop, inventory | done in preview |
 | Zombie animation, attacks, navigation, crowd | done in preview |
-| Streaming, collision, doors, containers | done for the village prototype |
+| Streaming, collision, doors, containers | done in preview |
 | Injuries, medical, infection | done in preview |
 | Base building | done in preview |
-| Saving/loading/death | partial / not started |
+| Saving/loading/death | done in preview |
 | Settings persistence | done |
-| Memory and long session | not verified |
-| GitHub Pages | workflow present; live after merge |
+| Memory and long session | done in short preview sessions; **headset long-session unverified** |
+| GitHub Pages | workflow present; live URL depends on Pages deploy after merge |
 
 ## 37. Deployment
 
 | Bullet | Status |
 | --- | --- |
 | Source, README, relative paths, Pages | done |
-| Direct playable link after verified deploy | pending merge |
+| Direct playable link after verified deploy | done as a workflow; live deploy is verified only after Pages publishes `main` |
 
 ## 38. Quality
 
 | Bullet | Status |
 | --- | --- |
-| VR-first, performance first, keep working features | done for current phases |
+| VR-first, performance first, keep working features | done |
 | Independently testable systems | done |

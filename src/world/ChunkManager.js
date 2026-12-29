@@ -4,6 +4,7 @@ import { terrainHeight } from './Noise.js';
 import { chunkKey, worldToChunk } from './VillageLayout.js';
 import { countyBuildings, countyProps, countyTrees } from './CountyLayout.js';
 import { createBuilding, createProp } from './BuildingFactory.js';
+import { texturedMaterial } from './TextureAtlas.js';
 
 /** 100 m chunk streaming around the player. Distant chunks unload. */
 export class ChunkManager {
@@ -22,6 +23,7 @@ export class ChunkManager {
     this.village = countyBuildings();
     this.props = countyProps();
     this.trees = countyTrees();
+    this.vegetation = 1;
   }
 
   setEnabled(on) {
@@ -78,7 +80,7 @@ export class ChunkManager {
       pos.setZ(i, terrainHeight(ox + lx, oz - ly));
     }
     geo.computeVertexNormals();
-    const ground = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x4d5644 }));
+    const ground = new THREE.Mesh(geo, texturedMaterial('grass', 8, 8));
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(ox, 0, oz);
     group.add(ground);
@@ -86,7 +88,7 @@ export class ChunkManager {
     if (cx === 0 || cz === 0 || cx === 2 || cz === -2 || cx === -4 || cz === 3) {
       const road = new THREE.Mesh(
         new THREE.PlaneGeometry(cx === 0 || cx === 2 || cx === -4 ? 6.2 : size, cx === 0 || cx === 2 || cx === -4 ? size : 6.2),
-        new THREE.MeshLambertMaterial({ color: 0x3a3c38 })
+        texturedMaterial('tarmac', 2, 8)
       );
       road.rotation.x = -Math.PI / 2;
       road.position.set(cx === 0 || cx === 2 || cx === -4 ? cx * size + size * 0.5 : ox, 0.04, cz === 0 || cz === -2 || cz === 3 ? cz * size + size * 0.5 : oz);
@@ -111,10 +113,15 @@ export class ChunkManager {
       if (px !== cx || pz !== cz) continue;
       group.add(createProp(prop.type, prop.x, prop.z));
     }
+    const veg = this.vegetation ?? 1;
     for (const tree of this.trees) {
       const [tx, tz] = worldToChunk(tree.x, tree.z);
       if (tx !== cx || tz !== cz) continue;
+      if (veg < 0.4 && (tree.x + tree.z) % 2 > 0.5) continue;
       group.add(makeTree(tree.x, tree.z, tree.s));
+    }
+    if ((cx + cz) % 2 === 0) {
+      group.add(makeMarking(ox, oz));
     }
 
     this.root.add(group);
@@ -165,4 +172,14 @@ function makeTree(x, z, scale) {
   crown.position.y = 2.3 * scale;
   g.add(trunk, crown);
   return g;
+}
+
+function makeMarking(x, z) {
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.12, 8),
+    new THREE.MeshLambertMaterial({ color: 0xc8c2a8 })
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.set(x, 0.05, z);
+  return mesh;
 }
