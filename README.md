@@ -2,7 +2,7 @@
 
 Single-player open-world British zombie survival for **Meta Quest 3**, played in the Quest Browser with WebXR, Three.js and plain JavaScript ES modules.
 
-This repository currently contains Phases 1–4 plus a shambler detail pass and the **Phase 5 Harrow End village prototype**. Later phases are scaffolded as modules so they can be added without rewriting the core.
+This repository currently contains Phases 1–8: crowd, VR player, zombie gameplay, physical inventory, Harrow End, survival, combat and base building. See `SPEC_COVERAGE.md` for every spec bullet. Later world and persistence phases are still ahead.
 
 **Headset performance has not been verified on a real Quest 3.** Desktop and headless Chromium numbers are not a substitute for standalone headset testing.
 
@@ -47,6 +47,25 @@ Close-range meshes now sit around 7,400–8,500 triangles, with lofted bodies, f
 - Courtyard crowd, hunt and inventory tests remain available
 
 Use **Harrow End** in the HUD, or `?autostart=1&mode=village`. Trigger or **R** opens a nearby door or searches a container.
+
+### Phase 7 — combat and protection
+
+- Velocity melee with weapon mass, two-handed grip, durability, blocking and empty-hand shove
+- Everyday weapons and tools, plus a scarce fictional pistol
+- Physical magazine reload, recoil on the weapon, gunshot cues and hip/ammo storage
+- Gloves, sleeves, guards, jacket and belt: place on the body to wear, grip to remove
+- Armour changes bite chance and severity, and wears through use
+
+### Phase 8 — base building and self-sufficiency
+
+- Claim the courtyard cottage or a Harrow End house with a hammer
+- Barricade windows and reinforce doors with a plank and hammer
+- Construct foundations, floors, walls, roofs, doors, windows, fences, gates and storage
+- Saw timber into planks, align with a snap ghost, fasten with two hammer hits
+- Repair with a hammer, dismantle with a crowbar and recover materials
+- Workbench recipes, garden plots, rain barrel, water store, stove, generator, lights and fridge
+
+Quest: grip to grab, second grip for a two-handed weapon, trigger to use the held tool, eat or fire. **B** cycles build pieces. Keyboard remains a desktop fallback.
 
 ### Architecture
 
@@ -177,7 +196,7 @@ A source ZIP is available from GitHub: `https://github.com/lonedevstudio-ai/the-
 4. Physical inventory — courtyard slots, backpack and carry mass present; loot containers wait for the world phases
 5. World prototype — Harrow End streamed village present; the full 2 km county is Phase 9
 6. Survival and medical
-7. Combat
-8. Base building
+7. Combat — physical melee, firearm, defence and armour
+8. Base building — fortify, construct, craft and farm
 9. Complete initial world
 10. Persistence and polish

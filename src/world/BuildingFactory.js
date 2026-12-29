@@ -51,9 +51,14 @@ export function createBuilding(spec, containers) {
   roof.rotation.y = Math.PI / 4;
   root.add(roof);
 
+  const windows = [];
   for (const sx of [-w * 0.28, w * 0.28]) {
-    wall(root, sx, 1.55, d * 0.5 + 0.02, 0.7, 0.9, 0.04, MATS.glass);
-    if (storeys > 1) wall(root, sx, 3.7, d * 0.5 + 0.02, 0.7, 0.9, 0.04, MATS.glass);
+    const glass = wall(root, sx, 1.55, d * 0.5 + 0.02, 0.7, 0.9, 0.04, MATS.glass);
+    windows.push({ mesh: glass, boarded: false, houseId: spec.id });
+    if (storeys > 1) {
+      const upper = wall(root, sx, 3.7, d * 0.5 + 0.02, 0.7, 0.9, 0.04, MATS.glass);
+      windows.push({ mesh: upper, boarded: false, houseId: spec.id });
+    }
   }
 
   if (storeys > 1) {
@@ -72,7 +77,7 @@ export function createBuilding(spec, containers) {
     { x: spec.x, z: spec.z, w, d, rot: spec.rot || 0, door }
   ];
 
-  return { root, door, colliders, spec, y0 };
+  return { root, door, colliders, spec, y0, windows };
 }
 
 export function createProp(type, x, z) {

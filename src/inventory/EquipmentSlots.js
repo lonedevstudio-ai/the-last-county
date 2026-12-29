@@ -6,7 +6,8 @@ const SLOT_OFFSETS = {
   leftHip: [-0.18, 0.95, 0.04],
   rightHip: [0.18, 0.95, 0.04],
   chest: [0, 1.22, 0.14],
-  medical: [0.12, 1.12, 0.12]
+  medical: [0.12, 1.12, 0.12],
+  ammo: [-0.12, 0.92, 0.08]
 };
 
 export class EquipmentSlots {
@@ -19,7 +20,8 @@ export class EquipmentSlots {
       leftHip: null,
       rightHip: null,
       chest: null,
-      medical: null
+      medical: null,
+      ammo: null
     };
     this.anchors = {};
     this._world = new THREE.Vector3();

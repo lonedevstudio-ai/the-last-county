@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-/** Left-wrist condition display. Press T to raise and read it. */
+/** Left-wrist condition display. Raise the wrist, or press T, to read it. */
 export class Wristwatch {
   constructor() {
     this.visible = false;
