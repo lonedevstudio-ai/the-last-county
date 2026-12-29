@@ -8,12 +8,14 @@ export class Navigation {
   constructor() {
     this.ready = true;
     this.limit = COURTYARD.size * 0.5 - 1.1;
+    this.village = false;
     this._near = [];
   }
 
   clamp(zombie) {
-    zombie.x = Math.max(-this.limit, Math.min(this.limit, zombie.x));
-    zombie.z = Math.max(-this.limit, Math.min(this.limit, zombie.z));
+    const limit = this.village ? 420 : this.limit;
+    zombie.x = Math.max(-limit, Math.min(limit, zombie.x));
+    zombie.z = Math.max(-limit, Math.min(limit, zombie.z));
   }
 
   separate(zombie, grid, radius = 0.85) {

@@ -5,6 +5,7 @@ import { COURTYARD } from '../config.js';
 export class Terrain {
   constructor(scene) {
     this.scene = scene;
+    this.parent = scene;
     const size = COURTYARD.size;
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(size, size, 1, 1),

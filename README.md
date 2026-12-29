@@ -2,7 +2,7 @@
 
 Single-player open-world British zombie survival for **Meta Quest 3**, played in the Quest Browser with WebXR, Three.js and plain JavaScript ES modules.
 
-This repository currently contains the **Phase 1 zombie crowd prototype**, **Phase 2 VR player foundation**, **Phase 3 courtyard zombie gameplay**, and **Phase 4 physical inventory** from the design specification. Later phases are scaffolded as modules so they can be added without rewriting the core.
+This repository currently contains Phases 1–4 plus a shambler detail pass and the **Phase 5 Harrow End village prototype**. Later phases are scaffolded as modules so they can be added without rewriting the core.
 
 **Headset performance has not been verified on a real Quest 3.** Desktop and headless Chromium numbers are not a substitute for standalone headset testing.
 
@@ -24,7 +24,7 @@ This repository currently contains the **Phase 1 zombie crowd prototype**, **Pha
 - Crowd test counts: 10 / 20 / 40 / 60
 - Performance diagnostics on desktop and as a VR world-space panel: FPS, frame time, draw calls, triangles, zombie count, LOD split
 
-Close-range meshes currently sit around 1,780–1,960 triangles. Medium and distant LODs are about 850–930 and 450–470 triangles.
+Close-range meshes now sit around 7,400–8,500 triangles, with lofted bodies, faces, hands and clothing layers. Medium LOD is about 3,050–3,370 triangles. Far LOD is about 770–970 triangles.
 
 ### Phase 2 — VR player foundation
 
@@ -36,6 +36,17 @@ Close-range meshes currently sit around 1,780–1,960 triangles. Medium and dist
 - Toggle sprint (left stick click) and toggle crouch (right stick click)
 - Grip grab / release of courtyard test props, with gravity drop
 - Desktop mouse/keyboard preview and mobile touch preview
+
+### Phase 5 — Harrow End village prototype
+
+- Streamed 100 m chunks around the player, with unload beyond the active radius
+- Height terrain, a village street, red-brick terraces, semis, a cottage, pub, shop and farmhouse
+- Enterable interiors, hinged doors, searchable cupboards and drawers
+- Persistent searched-container state in `localStorage`
+- British street props: phone box, postbox, bus stop, sign and bench
+- Courtyard crowd, hunt and inventory tests remain available
+
+Use **Harrow End** in the HUD, or `?autostart=1&mode=village`. Trigger or **R** opens a nearby door or searches a container.
 
 ### Architecture
 
@@ -160,7 +171,7 @@ A source ZIP is available from GitHub: `https://github.com/lonedevstudio-ai/the-
 
 3. Zombie gameplay — courtyard implementation present; world-scale migration waits for the streamed map
 4. Physical inventory — courtyard slots, backpack and carry mass present; loot containers wait for the world phases
-5. World prototype
+5. World prototype — Harrow End streamed village present; the full 2 km county is Phase 9
 6. Survival and medical
 7. Combat
 8. Base building

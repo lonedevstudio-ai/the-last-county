@@ -46,6 +46,7 @@ export class Game {
     this.player = new PlayerRig(this.scene, this.camera, this.renderer);
     this.calibration = new HandCalibration();
     this.locomotion = new Locomotion();
+    this.locomotion.world = this.world;
     this.grab = new PhysicalGrab(this.scene);
     this.inventory = null;
     this.survival = new SurvivalManager();
@@ -95,6 +96,7 @@ export class Game {
     if (params.get('autostart') === '1' || params.has('count') || params.get('mode')) {
       this.start();
       if (params.get('mode') === 'lineup') this.zombies.showLineup();
+      if (params.get('mode') === 'village') this.enterVillage();
       if (params.has('count')) this.setCrowd(Number(params.get('count')));
     }
 
@@ -130,6 +132,8 @@ export class Game {
       this.modeLabel.textContent = this.hunt ? 'Hunt mode · sight and sound' : `Crowd test · ${this.zombies.count} shamblers`;
       this.toast(this.hunt ? 'Hunt mode: zombies use sight, sound and local navigation.' : 'Crowd test restored.');
     });
+    document.getElementById('btn-village').addEventListener('click', () => this.enterVillage());
+    document.getElementById('btn-courtyard').addEventListener('click', () => this.enterCourtyard());
     this.canvas.addEventListener('click', () => {
       if (!this.started || this.renderer.xr.isPresenting) return;
       if (document.pointerLockElement !== this.canvas) this.canvas.requestPointerLock?.();
@@ -168,6 +172,22 @@ export class Game {
     this.menu.hide();
     document.getElementById('hud').classList.remove('hidden');
     this.hud.show();
+  }
+
+  enterVillage() {
+    this.world.setMode('village');
+    this.player.rig.position.set(0, 0, 8);
+    this.locomotion.yaw = Math.PI;
+    this.zombies.setCount(12);
+    this.modeLabel.textContent = 'Harrow End · streamed village';
+    this.toast('Harrow End. Trigger or R to use doors and search containers.');
+  }
+
+  enterCourtyard() {
+    this.world.setMode('courtyard');
+    this.player.rig.position.set(0, 0, 6.5);
+    this.locomotion.yaw = 0;
+    this.setCrowd(40);
   }
 
   setCrowd(count) {
@@ -236,7 +256,10 @@ export class Game {
         this.zombies.reactNearest(sense.x, sense.z, 2);
         this.input.keys.delete('KeyG');
       }
-      this.world.update(dt);
+      this.world.update(dt, this.player.rig.position);
+      if (this.world.mode === 'village') {
+        this.world.interact.update(this.input, cam, this.world, (msg) => this.toast(msg));
+      }
     } else {
       const cam = presenting ? this.renderer.xr.getCamera() : this.camera;
       this.zombies.update(dt, time * 0.001, cam);
@@ -298,6 +321,13 @@ export class Game {
         game.hunt = !!on;
         game.zombies.setHunt(game.hunt);
       },
+      enterVillage: () => game.enterVillage(),
+      worldStats: () => ({
+        mode: game.world.mode,
+        chunks: game.world.chunks.stats(),
+        containers: game.world.containers.containers.length,
+        doors: game.world.chunks.doors.length
+      }),
       stats: () => game.perf.snapshot(game.zombies.stats()),
       triangleReport: () => game.zombies.model.report(),
       rendererTriangles: () => game.perf.triangles,
