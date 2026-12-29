@@ -128,7 +128,7 @@ Useful URLs:
 | Attack damage timing | Pass in hunt mode — one hit per swipe during the swing window |
 | Zombie navigation | Pass for courtyard bounds, steering and separation. Building/door navigation waits for later world phases |
 | Zombie crowd performance | 10/20/40/60 run in desktop preview. **Quest 3 frame rate not verified** |
-| World streaming / terrain / buildings / doors / containers | Not in this milestone |
+| World streaming / terrain / buildings / doors / containers | Pass for the Harrow End prototype: chunks load/unload, doors toggle, containers persist searched state |
 | Arm injuries / medical / infection | Not in this milestone |
 | Base building / saving / loading / death | Not in this milestone |
 | Settings persistence | Calibration and movement settings persist locally |
@@ -139,12 +139,16 @@ Useful URLs:
 
 Headless Chromium on this development machine, courtyard test, software/ANGLE GL:
 
-| Count | FPS (approx.) | Draw calls | Scene triangles |
+After the shambler detail pass, courtyard test, headless Chromium / ANGLE:
+
+| Count | Previous FPS | New FPS | New triangles |
 | --- | --- | --- | --- |
-| 10 | 60 | 15 | ~19k |
-| 20 | 58 | 15 | ~37k |
-| 40 | 40 | 15 | ~74k |
-| 60 | 31 | 15 | ~110k |
+| 10 | ~60 | ~38 | ~79k |
+| 20 | ~58 | ~26 | ~156k |
+| 40 | ~40 | ~15 | ~311k |
+| 60 | ~31 | ~11 | ~466k |
+
+Draw calls are now 20. These figures are **not** Quest 3 results.
 
 These figures are **not** Quest 3 results. The 72 FPS headset target remains unverified.
 
