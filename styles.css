@@ -125,6 +125,19 @@ button:disabled { opacity: 0.5; cursor: default; }
   flex-direction: column;
 }
 
+.watch-panel {
+  position: absolute;
+  right: 0.8rem;
+  bottom: 0.8rem;
+  background: rgba(10, 12, 9, 0.88);
+  border: 1px solid var(--line);
+  padding: 0.6rem 0.75rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  min-width: 11rem;
+}
+
 .toast {
   position: absolute;
   left: 50%;
