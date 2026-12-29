@@ -393,8 +393,64 @@ const combat = await page.evaluate(async () => {
     noHitAfterBreak: plankZ.health === afterBreakHealth || plankZ.state === 'dead'
   };
 
+  window.__LAST_COUNTY__.placeCombatTarget(0.95);
+  const blockZ = game.zombies.zombies.find((s) => s.state !== 'dead');
+  await grabType('pan', 'right');
+  const camPos = game.camera.getWorldPosition(game.camera.position.clone());
+  const look = game.camera.getWorldDirection(game.camera.position.clone());
+  const guard = camPos.clone().addScaledVector(look, 0.38);
+  guard.y = camPos.y - 0.18;
+  window.__LAST_COUNTY__.holdItem('pan', 1);
+  game.grab.held[1].position.copy(guard);
+  moveHand('right', guard);
+  await wait(100);
+  if (game.grab.held[1]) game.grab.held[1].position.copy(guard);
+  const blocked = game.combat.blocking(game.grab, camPos.y, game.player, true);
+  const blockEvents = game.combat.handlePlayerHits([{ zombie: blockZ, side: 'right' }], game.grab, game.player, true, blocked);
+
+  window.__LAST_COUNTY__.placeCombatTarget(0.85);
+  const pushZ = game.zombies.zombies.find((s) => s.state !== 'dead');
+  await grabType('plank', 'left');
+  const beforePush = { x: pushZ.x, z: pushZ.z, state: pushZ.state };
+  for (let i = 0; i < 5; i++) {
+    const p = game.player.handWorldPosition(0, true, game.camera.position.clone());
+    p.x += (pushZ.x - p.x) * 0.45;
+    p.z += (pushZ.z - p.z) * 0.45;
+    p.y = pushZ.y + 1.15;
+    moveHand('left', p);
+    await wait(40);
+  }
+  await wait(100);
+  const heldPush = {
+    moved: Math.hypot(pushZ.x - beforePush.x, pushZ.z - beforePush.z) > 0.05,
+    state: pushZ.state,
+    hitZone: pushZ.hitZone || null
+  };
+
+  window.__LAST_COUNTY__.placeCombatTarget(1.05);
+  const headZ = game.zombies.zombies.find((s) => s.state !== 'dead');
+  headZ.health = 6;
+  await grabType('hammer', 'right');
+  for (let i = 0; i < 6; i++) {
+    const p = game.player.handWorldPosition(1, true, game.camera.position.clone());
+    p.x += (headZ.x - p.x) * 0.4;
+    p.z += (headZ.z - p.z) * 0.4;
+    p.y = headZ.y + 1.55;
+    moveHand('right', p);
+    await wait(35);
+  }
   await wait(80);
-  return { target, melee, stab, gun, reload, shove, holster: { stowed, drawn }, horde, durability };
+  const reactions = {
+    blocked,
+    blockEvent: !!blockEvents[0]?.blocked,
+    heldPush,
+    headZone: headZ.hitZone || null,
+    headState: headZ.state,
+    headLean: headZ.hitLean || 0
+  };
+
+  await wait(80);
+  return { target, melee, stab, gun, reload, shove, holster: { stowed, drawn }, horde, durability, reactions };
 });
 
 check('combat target', !!combat.target, JSON.stringify(combat.target));
@@ -413,6 +469,9 @@ check('weapon variety', combat.durability.varietyOk, JSON.stringify(combat.durab
 check('bottle shatters', combat.durability.bottleBroken, JSON.stringify(combat.durability));
 check('weapon breaks', combat.durability.plankBroken && combat.durability.plankStage === 'broken', JSON.stringify(combat.durability));
 check('broken weapon stops hitting', combat.durability.noHitAfterBreak, JSON.stringify(combat.durability));
+check('held object blocks', combat.reactions.blocked && combat.reactions.blockEvent, JSON.stringify(combat.reactions));
+check('held object pushes', combat.reactions.heldPush.moved || /staggered|knockedDown|dead/.test(combat.reactions.heldPush.state), JSON.stringify(combat.reactions.heldPush));
+check('head hit reaction', combat.reactions.headZone === 'head' || /staggered|knockedDown|dead/.test(combat.reactions.headState), JSON.stringify(combat.reactions));
 await page.evaluate(() => window.__LAST_COUNTY__.placeCombatTarget(1.25));
 await new Promise((r) => setTimeout(r, 200));
 await page.screenshot({ path: resolve(outDir, 'xr-combat-melee.png') });

@@ -770,6 +770,7 @@ export class Game {
         stamina: game.locomotion.stamina,
         embedded: !!game.combat.stabbing.embed,
         grappling: !!game.combat.grapple.active,
+        lastHitZone: game.zombies.zombies.find((z) => z.hitZone)?.hitZone || null,
         lastHits: game.combat.lastHits,
         haptics: game.combat.haptics.last.slice(),
         horde: { ...game.combat.horde.stats, event: !!game.combat.horde.event, attract: game.combat.horde.attract },

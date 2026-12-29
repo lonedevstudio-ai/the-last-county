@@ -63,12 +63,17 @@ export class Melee {
 
   isBlocking(heldMesh, eyeY, playerPos) {
     if (!heldMesh) return false;
+    const item = heldMesh.userData.item;
+    const weapon = this.profile(item);
     const y = heldMesh.position.y;
-    if (y < eyeY - 0.55 || y > eyeY + 0.15) return false;
+    if (y < eyeY - 0.55 || y > eyeY + 0.18) return false;
     if (!playerPos) return y > eyeY - 0.28;
     const dx = heldMesh.position.x - playerPos.x;
     const dz = heldMesh.position.z - playerPos.z;
-    return Math.hypot(dx, dz) < 0.72;
+    const reach = 0.58 + weapon.block * 0.35;
+    if (Math.hypot(dx, dz) >= reach) return false;
+    if (item?.broken) return weapon.block > 0.35 && Math.hypot(dx, dz) < 0.5;
+    return true;
   }
 
   emptyHandBlock(handPos, eyeY, playerPos) {
@@ -81,16 +86,21 @@ export class Melee {
     return (0.035 + weapon.mass * 0.028) * Math.min(1.8, speed / 2.4) * (twoHanded ? 1.28 : 1);
   }
 
-  tryPush(handPos, handVel, zombies, react) {
-    if (this.cooldown > 0 || handVel.length() < 1.7) return null;
+  tryPush(handPos, handVel, zombies, react, heldMesh = null) {
+    const speed = handVel.length();
+    const minSpeed = heldMesh ? 1.35 : 1.7;
+    if (this.cooldown > 0 || speed < minSpeed) return null;
+    const weapon = heldMesh ? this.profile(heldMesh.userData.item) : null;
+    const reach = heldMesh ? Math.min(1.25, 0.72 + (weapon?.reach || 0.8) * 0.28) : 0.9;
     for (const z of zombies) {
       if (z.state === 'dead') continue;
       const d = Math.hypot(z.x - handPos.x, z.z - handPos.z);
-      if (d < 0.9 && Math.abs((z.y || 0) + 1.15 - handPos.y) < 0.85) {
-        const force = handVel.length() > 2.8 ? 2 : 1;
+      if (d < reach && Math.abs((z.y || 0) + 1.15 - handPos.y) < 0.9) {
+        const force = speed > 2.6 || (weapon && weapon.mass > 1.5) ? 2 : 1;
         react(z, force, { zone: 'body', dirX: handVel.x, dirZ: handVel.z, push: true });
         this.cooldown = 0.38;
-        return { push: true, zombie: z, force };
+        if (heldMesh?.userData.item) this.applyWear(heldMesh.userData.item, heldMesh, 0.02);
+        return { push: true, held: !!heldMesh, zombie: z, force };
       }
     }
     return null;
@@ -122,7 +132,8 @@ export class Melee {
       }
     }
     if (!best) return null;
-    const zone = hitY - (best.y || 0) > 1.42 ? 'head' : hitY - (best.y || 0) < 0.55 ? 'legs' : 'body';
+    const localY = hitY - (best.y || 0);
+    const zone = localY > 1.42 ? 'head' : localY < 0.55 ? 'legs' : localY > 1.05 && Math.abs(this._tip.x - best.x) > 0.18 ? 'arms' : 'body';
     let force = energy > 4.6 || weapon.damage > 1 || twoHanded ? 2 : 1;
     if (zone === 'head' && energy > 3.4) force = Math.max(force, 2);
     if (zone === 'head' && (weapon.stab || energy > 6.2)) force = 3;
