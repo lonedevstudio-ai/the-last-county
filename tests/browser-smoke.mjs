@@ -2,7 +2,7 @@ import puppeteer from 'puppeteer-core';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const url = process.env.TLC_URL || 'http://127.0.0.1:8080/index.html?autostart=1&count=40';
+const url = process.env.TLC_URL || 'http://127.0.0.1:8080/index.html?debug=1&autostart=1&count=40&mode=courtyard';
 const outDir = process.env.TLC_SHOTS || resolve('docs/screenshots');
 mkdirSync(outDir, { recursive: true });
 

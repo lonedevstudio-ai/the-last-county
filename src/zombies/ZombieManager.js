@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { MAX_ZOMBIES } from '../config.js';
 import { APPEARANCES, appearanceByIndex } from './ZombieAppearances.js';
 import { ZombieModel } from './ZombieModel.js';
@@ -56,7 +57,7 @@ export class ZombieManager {
     this.animPreview = false;
     this.previewIndex = 0;
     this.frame = 0;
-    this.cameraPos = { x: 0, y: 1.7, z: 8 };
+    this.cameraPos = new THREE.Vector3(0, 1.7, 8);
     this.lastHits = [];
     this.qualityCap = 40;
     this.worldPop = false;
@@ -123,9 +124,9 @@ export class ZombieManager {
 
   update(dt, time, camera, sense = null) {
     this.frame += 1;
-    this.cameraPos.x = camera.position.x;
-    this.cameraPos.y = camera.position.y;
-    this.cameraPos.z = camera.position.z;
+    camera.getWorldPosition(this.cameraPos);
+    camera.userData.lodX = this.cameraPos.x;
+    camera.userData.lodZ = this.cameraPos.z;
     this.lastHits = [];
     this.ai.decaySounds(dt);
 
@@ -148,8 +149,8 @@ export class ZombieManager {
     let boneRow = 0;
     for (const z of this.zombies) {
       const appearance = appearanceByIndex(z.appearance);
-      const dx = z.x - camera.position.x;
-      const dz = z.z - camera.position.z;
+      const dx = z.x - this.cameraPos.x;
+      const dz = z.z - this.cameraPos.z;
       const dist = Math.hypot(dx, dz);
       const stride = this.lod.animStride(dist);
       const geoLod = this.lineup ? 0 : (z.lod ?? 1);

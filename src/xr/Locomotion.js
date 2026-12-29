@@ -52,7 +52,7 @@ export class Locomotion {
     this.stamina = Math.min(STAMINA.max, this.stamina + recover * dt);
     }
 
-    const turnX = input.right.stickX;
+    const turnX = Math.abs(input.right.stickX) < 0.15 ? 0 : input.right.stickX;
     if (this.snapTurnDeg > 0) {
       if (Math.abs(turnX) < 0.35) this.snapArmed = true;
       else if (this.snapArmed && Math.abs(turnX) > 0.7) {
@@ -68,8 +68,8 @@ export class Locomotion {
     if (this.crouching) speed = this.crouchSpeed;
     speed *= Math.max(0.55, 1 - this.carryMass * 0.025);
 
-    const lx = input.left.stickX;
-    const ly = input.left.stickY;
+    const lx = Math.abs(input.left.stickX) < 0.15 ? 0 : input.left.stickX;
+    const ly = Math.abs(input.left.stickY) < 0.15 ? 0 : input.left.stickY;
     const sin = Math.sin(this.yaw);
     const cos = Math.cos(this.yaw);
     const dx = (lx * cos + ly * sin) * speed * dt;
@@ -77,7 +77,7 @@ export class Locomotion {
     rig.position.x += dx;
     rig.position.z += dz;
 
-    if (this.world && (this.world.mode === 'village' || this.world.mode === 'county')) {
+    if (this.world && this.world.mode !== 'courtyard') {
       const resolved = this.world.resolvePlayer(rig.position.x, rig.position.z);
       rig.position.x = resolved.x;
       rig.position.z = resolved.z;

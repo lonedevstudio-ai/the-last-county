@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <base href="/">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#1a1c18">
+  <meta name="description" content="THE LAST COUNTY — single-player British zombie survival for Meta Quest 3, played in the Quest Browser with WebXR.">
+  <title>THE LAST COUNTY</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23121410'/><text x='16' y='22' text-anchor='middle' font-size='16' fill='%23c4b48a'>L</text></svg>">
+  <link rel="stylesheet" href="./styles.css?v=2026.12.29-xr2">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/three.module.js?v=2026.12.29-xr2",
+      "three/addons/": "./vendor/three/addons/",
+      "iwer": "./tests/vendor/iwer/iwer.module.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene" aria-label="THE LAST COUNTY game view"></canvas>
+
+    <div id="boot" class="panel boot-panel">
+      <p class="eyebrow">Meta Quest 3 · WebXR</p>
+      <h1>THE LAST COUNTY</h1>
+      <p class="lede">Abandoned Britain. Grounded survival. Played standing in the Quest Browser.</p>
+      <p id="boot-status" class="status">Loading renderer…</p>
+      <div class="boot-actions">
+        <button id="btn-new" type="button" disabled>New game</button>
+        <button id="btn-continue" type="button" disabled>Continue</button>
+        <button id="btn-load" type="button" disabled>Load game</button>
+        <button id="btn-difficulty" type="button">Difficulty</button>
+        <button id="btn-start" type="button" disabled>Enter the county</button>
+        <button id="btn-controls" type="button">Controls</button>
+        <button id="btn-credits" type="button">Credits</button>
+        <button id="btn-vr" type="button" class="vr">Enter VR</button>
+      </div>
+      <p id="menu-extra" class="hint hidden"></p>
+      <p class="hint">Desktop preview: WASD move, mouse look, Shift sprint, C crouch, E grab, click to use a held tool or eat. B cycles build pieces. Quest: grip to grab, trigger to use, Y to pause.</p>
+      <p id="build-version" class="hint">Build 2026.12.29-xr2</p>
+    </div>
+
+    <header id="hud" class="hud hidden">
+      <div class="hud-left">
+        <strong>THE LAST COUNTY</strong>
+        <span id="mode-label">Last County</span>
+      </div>
+      <div class="hud-right">
+        <button id="btn-crowd-10" class="debug-only hidden" type="button" data-count="10">10</button>
+        <button id="btn-crowd-20" class="debug-only hidden" type="button" data-count="20">20</button>
+        <button id="btn-crowd-40" class="debug-only hidden" type="button" data-count="40">40</button>
+        <button id="btn-crowd-60" class="debug-only hidden" type="button" data-count="60">60</button>
+        <button id="btn-lineup" class="debug-only hidden" type="button">Six appearances</button>
+        <button id="btn-anim" class="debug-only hidden" type="button">Cycle animations</button>
+        <button id="btn-hunt" class="debug-only hidden" type="button">Hunt mode</button>
+        <button id="btn-village" class="debug-only hidden" type="button">Last County</button>
+        <button id="btn-courtyard" class="debug-only hidden" type="button">Courtyard</button>
+        <button id="btn-settings" type="button">Settings</button>
+        <button id="btn-vr-hud" type="button" class="vr">Enter VR</button>
+      </div>
+    </header>
+
+    <aside id="diag" class="diag hidden" aria-live="polite">
+      <div>FPS <span id="diag-fps">—</span></div>
+      <div>Frame <span id="diag-frame">—</span> ms</div>
+      <div>Draws <span id="diag-draws">—</span></div>
+      <div>Tris <span id="diag-tris">—</span></div>
+      <div>Zombies <span id="diag-zombies">—</span></div>
+      <div>LOD <span id="diag-lod">—</span></div>
+    </aside>
+
+    <div id="settings" class="panel settings-panel hidden">
+      <h2>Settings</h2>
+      <label>Player height (m) <input id="set-height" type="range" min="1.2" max="2.1" step="0.01" value="1.7"></label>
+      <label>Move speed <input id="set-move" type="range" min="0.6" max="2.4" step="0.05" value="1.35"></label>
+      <label>Snap turn
+        <select id="set-snap">
+          <option value="0">Smooth turn</option>
+          <option value="30" selected>Snap 30°</option>
+          <option value="45">Snap 45°</option>
+          <option value="60">Snap 60°</option>
+        </select>
+      </label>
+      <label>Turn sensitivity <input id="set-turn" type="range" min="0.4" max="2.2" step="0.05" value="1"></label>
+      <fieldset>
+        <legend>Left hand calibration</legend>
+        <label>X <input id="cal-l-x" type="range" min="-0.12" max="0.12" step="0.005" value="0"></label>
+        <label>Y <input id="cal-l-y" type="range" min="-0.12" max="0.12" step="0.005" value="0"></label>
+        <label>Z <input id="cal-l-z" type="range" min="-0.12" max="0.12" step="0.005" value="0"></label>
+        <label>Pitch <input id="cal-l-pitch" type="range" min="-0.6" max="0.6" step="0.01" value="0"></label>
+        <label>Yaw <input id="cal-l-yaw" type="range" min="-0.6" max="0.6" step="0.01" value="0"></label>
+        <label>Roll <input id="cal-l-roll" type="range" min="-0.6" max="0.6" step="0.01" value="0"></label>
+      </fieldset>
+      <fieldset>
+        <legend>Right hand calibration</legend>
+        <label>X <input id="cal-r-x" type="range" min="-0.12" max="0.12" step="0.005" value="0"></label>
+        <label>Y <input id="cal-r-y" type="range" min="-0.12" max="0.12" step="0.005" value="0"></label>
+        <label>Z <input id="cal-r-z" type="range" min="-0.12" max="0.12" step="0.005" value="0"></label>
+        <label>Pitch <input id="cal-r-pitch" type="range" min="-0.6" max="0.6" step="0.01" value="0"></label>
+        <label>Yaw <input id="cal-r-yaw" type="range" min="-0.6" max="0.6" step="0.01" value="0"></label>
+        <label>Roll <input id="cal-r-roll" type="range" min="-0.6" max="0.6" step="0.01" value="0"></label>
+      </fieldset>
+      <label>Difficulty
+        <select id="set-difficulty">
+          <option value="casual">Casual</option>
+          <option value="survivor" selected>Survivor</option>
+          <option value="hardcore">Hardcore</option>
+          <option value="custom">Custom</option>
+        </select>
+      </label>
+      <label>Infection
+        <select id="set-infection">
+          <option value="disabled">Disabled</option>
+          <option value="treatable" selected>Treatable</option>
+          <option value="fatal">Fatal</option>
+        </select>
+      </label>
+      <label>Resolution scale <input id="set-res" type="range" min="0.6" max="1.25" step="0.05" value="1"></label>
+      <label>Zombie cap <input id="set-zcap" type="range" min="10" max="60" step="1" value="40"></label>
+      <label>View distance <input id="set-view" type="range" min="1" max="3" step="1" value="2"></label>
+      <label>Vegetation <input id="set-veg" type="range" min="0.2" max="1" step="0.1" value="1"></label>
+      <label>Shadows
+        <select id="set-shadows"><option value="0" selected>Off</option><option value="1">On</option></select>
+      </label>
+      <label>Textures
+        <select id="set-tex"><option value="0.6">Low</option><option value="1" selected>High</option></select>
+      </label>
+      <label>Weather effects <input id="set-weather" type="range" min="0" max="1" step="0.1" value="1"></label>
+      <label>Animation detail <input id="set-animq" type="range" min="0.5" max="1" step="0.1" value="1"></label>
+      <label>Seated mode
+        <select id="set-seated"><option value="0" selected>Standing</option><option value="1">Seated</option></select>
+      </label>
+      <label>Death mode
+        <select id="set-death">
+          <option value="persistent" selected>New survivor, persistent world</option>
+          <option value="checkpoint">Respawn at last checkpoint</option>
+          <option value="permanent">Permanent death</option>
+        </select>
+      </label>
+      <button id="btn-settings-close" type="button">Close</button>
+    </div>
+
+    <div id="pause" class="panel pause-panel hidden">
+      <h2>Paused</h2>
+      <div class="boot-actions">
+        <button id="btn-resume" type="button">Resume</button>
+        <button id="btn-save" type="button">Save</button>
+        <button id="btn-pause-load" type="button">Load</button>
+        <button id="btn-export" type="button">Export save</button>
+        <button id="btn-import" type="button">Import save</button>
+        <button id="btn-pause-settings" type="button">Settings</button>
+      </div>
+      <input id="import-file" type="file" accept="application/json" class="hidden">
+    </div>
+
+    <div id="mobile" class="mobile hidden">
+      <div id="stick-move" class="stick" aria-label="Move"></div>
+      <div id="stick-look" class="stick look" aria-label="Look"></div>
+      <div class="mobile-btns">
+        <button id="mob-sprint" type="button">Sprint</button>
+        <button id="mob-crouch" type="button">Crouch</button>
+        <button id="mob-grab" type="button">Grab</button>
+      </div>
+    </div>
+
+    <div id="vr-diag" class="hidden"></div>
+    <p id="toast" class="toast hidden"></p>
+  </div>
+  <script type="module">
+    import { XRDevice, metaQuest3 } from 'iwer';
+    const device = new XRDevice(metaQuest3);
+    device.installRuntime({ forceInstall: true });
+    window.__XR_DEVICE__ = device;
+    await import('./src/main.js?v=2026.12.29-xr2');
+  </script>
+</body>
+</html>

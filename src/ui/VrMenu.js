@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BUILD_VERSION } from '../version.js';
 
 /** World-space pause/settings panel for VR, selected with the trigger. */
 export class VrMenu {
@@ -37,6 +38,9 @@ export class VrMenu {
     ctx.fillStyle = '#c4b48a';
     ctx.font = '36px serif';
     ctx.fillText(this.mode === 'settings' ? 'SETTINGS' : 'PAUSED', 36, 56);
+    ctx.font = '20px sans-serif';
+    ctx.fillText(`Build ${BUILD_VERSION}`, 36, 490);
+    ctx.font = '36px serif';
     this.items = this.mode === 'settings'
       ? ['Resume', 'Quality low', 'Quality high', 'Seated', 'Standing', 'Comfort on']
       : ['Resume', 'Save', 'Load', 'Settings'];

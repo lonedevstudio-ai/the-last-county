@@ -50,8 +50,12 @@ export class ControllerInput {
       const hand = source.handedness === 'left' ? this.left : this.right;
       const gp = source.gamepad;
       const axes = gp.axes || [];
-      hand.stickX = axes.length >= 4 ? axes[2] : axes[0] || 0;
-      hand.stickY = axes.length >= 4 ? axes[3] : axes[1] || 0;
+      const axis = (i) => {
+        const v = axes[i];
+        return typeof v === 'number' && Number.isFinite(v) ? v : 0;
+      };
+      hand.stickX = axes.length >= 4 ? axis(2) : axis(0);
+      hand.stickY = axes.length >= 4 ? axis(3) : axis(1);
       hand.trigger = buttonValue(gp, 0);
       hand.grip = buttonValue(gp, 1);
       hand.stickPress = buttonPressed(gp, 3);

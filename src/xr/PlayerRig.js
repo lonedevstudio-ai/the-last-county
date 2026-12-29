@@ -26,6 +26,7 @@ export class PlayerRig {
     this.fingers = [];
     this.iks = [];
     this.desktopHands = [];
+    this.gripFor = [null, null];
 
     for (let i = 0; i < 2; i++) {
       const controller = renderer.xr.getController(i);
@@ -34,12 +35,19 @@ export class PlayerRig {
       this.rig.add(grip);
       this.controllers.push(controller);
       this.grips.push(grip);
+      grip.visible = true;
 
       const side = i === 0 ? 'left' : 'right';
       const hand = createHandMesh(side);
+      hand.visible = true;
       grip.add(hand);
       this.hands.push(hand);
       this.fingers.push(new FingerAnimation(hand, side));
+      controller.addEventListener('connected', (event) => {
+        const slot = event.data?.handedness === 'right' ? 1 : 0;
+        this.gripFor[slot] = grip;
+        hand.visible = true;
+      });
 
       const ik = new HandIK(side, PLAYER.armUpper, PLAYER.armLower);
       this.rig.add(ik.group);
@@ -117,6 +125,11 @@ export class PlayerRig {
       this.desktopHands[0].visible = false;
       this.desktopHands[1].visible = false;
       this.rig.rotation.y = locomotion.yaw;
+      for (let i = 0; i < 2; i++) {
+        this.hands[i].visible = true;
+        this.grips[i].visible = true;
+        this.iks[i].group.visible = true;
+      }
       this.fingers[0].update(input.left, dt);
       this.fingers[1].update(input.right, dt);
       this.solveXRArms(locomotion.yaw, eye);
@@ -140,19 +153,23 @@ export class PlayerRig {
       this._shoulder.set(side * 0.18, eye - 0.22, 0.04);
       this._shoulder.applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw);
       this._shoulder.add(this.rig.position);
-      this.grips[i].getWorldPosition(this._hand);
+      this.gripObject(i).getWorldPosition(this._hand);
       this.iks[i].solve(this._shoulder, this._hand, yaw);
     }
   }
 
+  gripObject(index) {
+    return this.gripFor[index] || this.grips[index];
+  }
+
   handWorldPosition(index, presenting, out) {
-    if (presenting) this.grips[index].getWorldPosition(out);
+    if (presenting) this.gripObject(index).getWorldPosition(out);
     else this.desktopHands[index].getWorldPosition(out);
     return out;
   }
 
   handWorldQuaternion(index, presenting, out) {
-    if (presenting) this.grips[index].getWorldQuaternion(out);
+    if (presenting) this.gripObject(index).getWorldQuaternion(out);
     else this.desktopHands[index].getWorldQuaternion(out);
     return out;
   }

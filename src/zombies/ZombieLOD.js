@@ -36,8 +36,10 @@ export class ZombieLOD {
 
   assign(zombies, camera, triangleFor) {
     const ranked = zombies.map((z) => {
-      const dx = z.x - camera.position.x;
-      const dz = z.z - camera.position.z;
+      const cx = camera.userData.lodX ?? camera.position.x;
+      const cz = camera.userData.lodZ ?? camera.position.z;
+      const dx = z.x - cx;
+      const dz = z.z - cz;
       const dist = Math.hypot(dx, dz);
       const preferred = this.preferredLod(dist, z.lod);
       return { z, dist, preferred, size: this.screenSize(dist) };

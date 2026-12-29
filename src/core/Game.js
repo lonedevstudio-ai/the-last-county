@@ -31,6 +31,9 @@ import { PerformanceHUD } from '../ui/PerformanceHUD.js';
 import { Wristwatch } from '../ui/Wristwatch.js';
 import { QualitySettings } from './QualitySettings.js';
 import { VrMenu } from '../ui/VrMenu.js';
+import { VrOnboarding } from '../ui/VrOnboarding.js';
+import { BUILD_VERSION } from '../version.js';
+import { terrainHeight } from '../world/Noise.js';
 
 export class Game {
   constructor(canvas) {
@@ -73,6 +76,9 @@ export class Game {
     this.watch = new Wristwatch();
     this.quality = new QualitySettings();
     this.vrMenu = new VrMenu();
+    this.onboarding = new VrOnboarding();
+    this.debug = false;
+    this.countyEntered = false;
     this.seated = false;
     this.settings = null;
     this.started = false;
@@ -83,14 +89,14 @@ export class Game {
   }
 
   async boot() {
-    this.menu.setStatus('Building courtyard and shamblers…');
+    this.menu.setStatus('Streaming the county…');
     this.inventory = new Inventory(this.scene, this.player.rig, this.grab);
     this.grab.inventory = this.inventory;
     this.combat.armor.attachRig(this.player.rig);
     this.inventory.armor = this.combat.armor;
     this.grab.armor = this.combat.armor;
     this.locomotion.building = this.building;
-    this.inventory.spawnStarterItems();
+    this.inventory.spawnStarterItems({ x: -18, y: terrainHeight(-18, -28), z: -28 });
     this.world.loot = this.loot;
     this.world.inventory = this.inventory;
     this.zombies.setCount(40);
@@ -108,6 +114,8 @@ export class Game {
     this.hud.attachVrPanel(THREE, this.camera);
     this.watch.attach(this.player.desktopHands[0]);
     this.vrMenu.attach(this.camera);
+    this.onboarding.attach(this.camera);
+    this.placeYardStations();
     this.quality.apply(this);
     await this.xr.checkSupport();
     this.bindUi();
@@ -120,11 +128,16 @@ export class Game {
     this.menu.ready();
 
     const params = new URLSearchParams(location.search);
+    this.debug = params.get('debug') === '1';
+    window.__LAST_COUNTY_DEBUG__ = this.debug;
+    this.applyDebugUi();
+    this.showVersion();
     if (params.get('autostart') === '1' || params.has('count') || params.get('mode')) {
       this.start();
-      if (params.get('mode') === 'lineup') this.zombies.showLineup();
-      if (params.get('mode') === 'village' || params.get('mode') === 'county') this.enterVillage();
-      if (params.has('count')) this.setCrowd(Number(params.get('count')));
+      if (this.debug && params.get('mode') === 'lineup') this.zombies.showLineup();
+      else if (this.debug && (params.get('mode') === 'courtyard' || params.has('count'))) this.enterCourtyard();
+      else this.enterVillage();
+      if (this.debug && params.has('count')) this.setCrowd(Number(params.get('count')));
     }
 
     this.renderer.setAnimationLoop((time, frame) => this.frame(time, frame));
@@ -132,7 +145,10 @@ export class Game {
   }
 
   bindUi() {
-    document.getElementById('btn-start').addEventListener('click', () => this.start());
+    document.getElementById('btn-start').addEventListener('click', () => {
+      this.start();
+      this.enterVillage();
+    });
     document.getElementById('btn-new').addEventListener('click', () => {
       this.start();
       this.enterVillage();
@@ -215,14 +231,36 @@ export class Game {
     this.menu.hide();
     document.getElementById('hud').classList.remove('hidden');
     this.hud.show();
+    if (!this.countyEntered && !this.debug) this.enterVillage();
+  }
+
+  applyDebugUi() {
+    for (const el of document.querySelectorAll('.debug-only')) {
+      el.classList.toggle('hidden', !this.debug);
+    }
+  }
+
+  showVersion() {
+    const label = document.getElementById('build-version');
+    if (label) label.textContent = `Build ${BUILD_VERSION}`;
+  }
+
+  placeYardStations() {
+    const yard = this.world.yard || { x: -72, y: 0, z: 16 };
+    if (this.building.group) this.building.group.position.set(yard.x, yard.y, yard.z);
+    if (this.building.farming?.group) this.building.farming.group.position.set(yard.x, yard.y, yard.z);
+    this.building.setCourtyardVisible(true);
   }
 
   enterVillage() {
     this.world.setMode('county');
     this.world.weather.setState('rain');
-    this.building.setCourtyardVisible(false);
-    this.player.rig.position.set(-18, 0, -26);
-    this.locomotion.yaw = Math.PI / 2;
+    this.placeYardStations();
+    const y = terrainHeight(-18, -28);
+    this.player.rig.position.set(-18, y, -28);
+    this.world.prime(-18, -28);
+    this.locomotion.yaw = -Math.PI / 2;
+    this.countyEntered = true;
     this.zombies.setCount(Math.min(40, this.quality.values.zombieCap), true);
     this.hunt = true;
     this.zombies.setHunt(true);
@@ -231,7 +269,13 @@ export class Game {
   }
 
   enterCourtyard() {
+    if (!this.debug) {
+      this.enterVillage();
+      return;
+    }
     this.world.setMode('courtyard');
+    if (this.building.group) this.building.group.position.set(0, 0, 0);
+    if (this.building.farming?.group) this.building.farming.group.position.set(0, 0, 0);
     this.building.setCourtyardVisible(true);
     this.player.rig.position.set(0, 0, 6.5);
     this.locomotion.yaw = 0;
@@ -252,9 +296,12 @@ export class Game {
   async enterVr() {
     try {
       if (!this.started) this.start();
+      if (!this.countyEntered) this.enterVillage();
       await this.xr.enter();
       this.hud.setVrVisible(true);
-      this.toast('VR session started.');
+      this.watch.attach(this.player.gripObject(0));
+      this.onboarding.show(14);
+      this.toast(`VR session started. Build ${BUILD_VERSION}.`);
     } catch (err) {
       this.toast(err.message || 'Could not start VR.');
     }
@@ -271,6 +318,7 @@ export class Game {
     const now = performance.now();
     const dt = this.perf.beginFrame(now);
     const presenting = this.renderer.xr.isPresenting;
+    if (presenting) this.renderer.xr.updateCamera(this.camera);
 
     if (presenting) this.input.sampleXR(this.renderer.xr.getSession());
     else this.input.sampleDesktop();
@@ -291,7 +339,7 @@ export class Game {
       this.inventory.update(dt, this.input, this.player, presenting);
       this.locomotion.carryMass = this.inventory.carryMass();
       this.locomotion.skillBonus = this.skills.bonus('stamina');
-      const cam = presenting ? this.renderer.xr.getCamera() : this.camera;
+      const cam = this.camera;
       const sense = this.makeSense(cam, move);
       this._soundTimer += dt;
       if (this.hunt && move && move.moving && this._soundTimer > 0.28) {
@@ -383,7 +431,8 @@ export class Game {
       }
       this.player.handWorldPosition(0, presenting, this._sensePos);
       const eyeY = this.player.rig.userData.eyeHeight || 1.7;
-      const raised = this._sensePos.y > eyeY - 0.18 && Math.hypot(this._sensePos.x - cam.position.x, this._sensePos.z - cam.position.z) < 0.45;
+      cam.getWorldPosition(this._camWorld || (this._camWorld = new THREE.Vector3()));
+      const raised = this._sensePos.y > eyeY - 0.18 && Math.hypot(this._sensePos.x - this._camWorld.x, this._sensePos.z - this._camWorld.z) < 0.45;
       if (this.input.keys.has('KeyT')) {
         this.watch.setVisible(!this.watch.visible);
         this.input.keys.delete('KeyT');
@@ -400,14 +449,15 @@ export class Game {
         this.world.interact.update(this.input, cam, this.world, (msg) => this.toast(msg), this.player, this.inventory, this.grab);
       }
     } else {
-      const cam = presenting ? this.renderer.xr.getCamera() : this.camera;
-      this.zombies.update(dt, time * 0.001, cam);
+      this.zombies.update(dt, time * 0.001, this.camera);
     }
 
-    if (this.input.right.primary) {
+    const pausePressed = this.input.left.secondary || this.input.keys.has('KeyY') || (!presenting && this.input.right.primary);
+    if (pausePressed) {
       if (!this._pauseLatch) {
         this.pause.toggle();
         this.vrMenu.setVisible(this.pause.open && presenting, 'pause');
+        if (this.pause.open) this.onboarding.hide();
         this._pauseLatch = true;
       }
     } else this._pauseLatch = false;
@@ -415,8 +465,8 @@ export class Game {
       this.vrMenu.point(this.input.right.stickY, this.input.right.trigger, this);
     }
 
-    const cam = presenting ? this.renderer.xr.getCamera() : this.camera;
-    this.rendererWrap.render(this.scene, cam);
+    this.onboarding.update();
+    this.rendererWrap.render(this.scene, this.camera);
     this.perf.captureRenderer(this.renderer);
     const zstats = this.zombies.stats();
     this.hud.update(this.perf.snapshot({ zombies: zstats.zombies, lod: zstats.lod }));
@@ -623,6 +673,24 @@ export class Game {
         pending: game.building.pending,
         barrel: game.building.farming.barrel.water,
         generator: game.building.farming.generator
+      }),
+      xrState: () => ({
+        presenting: game.renderer.xr.isPresenting,
+        mode: game.world.mode,
+        version: BUILD_VERSION,
+        rig: game.player.rig.position.toArray(),
+        yaw: game.locomotion.yaw,
+        sprinting: game.locomotion.sprinting,
+        crouching: game.locomotion.crouching,
+        pause: game.pause.open,
+        vrMenu: game.vrMenu.group.visible,
+        onboarding: game.onboarding.group.visible,
+        held: game.grab.held.map((mesh) => mesh?.userData.item?.type || null),
+        hands: [0, 1].map((i) => {
+          const p = game.player.handWorldPosition(i, game.renderer.xr.isPresenting, new THREE.Vector3());
+          return { x: p.x, y: p.y, z: p.z, visible: game.player.hands[i].visible };
+        }),
+        camera: game.camera.getWorldPosition(new THREE.Vector3()).toArray()
       }),
       stats: () => game.perf.snapshot(game.zombies.stats()),
       triangleReport: () => game.zombies.model.report(),

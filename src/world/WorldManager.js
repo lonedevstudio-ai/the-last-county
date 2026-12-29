@@ -34,18 +34,36 @@ export class WorldManager {
     sun.position.set(8, 16, 6);
     scene.add(sun);
     this.sun = sun;
-    this.chunks.setEnabled(false);
+    this.chunks.setEnabled(true);
     this.dayNight.bindLights(hemi, sun);
     this.loot = null;
     this.inventory = null;
+    this.mode = 'county';
+    this.placeYard(-72, 16);
+    this.setMode('county');
+  }
+
+  placeYard(x, z) {
+    const y = terrainHeight(x, z);
+    this.yard = { x, y, z };
+    this.courtyard.position.set(x, y, z);
+  }
+
+  prime(x, z) {
+    for (let i = 0; i < 18; i++) this.chunks.update(x, z);
   }
 
   setMode(mode) {
     this.mode = mode;
     const open = mode === 'village' || mode === 'county';
-    this.courtyard.visible = !open;
+    this.courtyard.visible = true;
     this.chunks.setEnabled(open);
     this.navigation.village = open;
+    if (open) this.placeYard(-72, 16);
+    else {
+      this.yard = { x: 0, y: 0, z: 0 };
+      this.courtyard.position.set(0, 0, 0);
+    }
     this.scene.fog.near = open ? 40 : 22;
     this.scene.fog.far = open ? 180 : 78;
   }

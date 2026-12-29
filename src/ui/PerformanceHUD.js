@@ -41,7 +41,7 @@ export class PerformanceHUD {
   }
 
   setVrVisible(visible) {
-    if (this.vrMesh) this.vrMesh.visible = visible;
+    if (this.vrMesh) this.vrMesh.visible = !!visible && !!window.__LAST_COUNTY_DEBUG__;
   }
 
   paintVr(stats) {
