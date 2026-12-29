@@ -85,17 +85,20 @@ export class ZombieAI {
     }
     if (zombie.state === 'staggered') {
       zombie.desiredAnim = ANIM.stagger;
-      if (zombie.stateTime > 0.55) this.setState(zombie, 'pursuing');
+      const hold = zombie.hitZone === 'head' ? 0.78 : zombie.hitZone === 'arms' ? 0.62 : 0.55;
+      if (zombie.stateTime > hold) this.setState(zombie, 'pursuing');
       return null;
     }
     if (zombie.state === 'knockedDown') {
       zombie.desiredAnim = ANIM.knockdown;
-      if (zombie.stateTime > 0.95) this.setState(zombie, 'recovering');
+      const hold = zombie.hitZone === 'legs' ? 1.35 : zombie.hitZone === 'head' ? 1.15 : 0.95;
+      if (zombie.stateTime > hold) this.setState(zombie, 'recovering');
       return null;
     }
     if (zombie.state === 'recovering') {
       zombie.desiredAnim = ANIM.recovery;
-      if (zombie.stateTime > 1.25) this.setState(zombie, 'idle');
+      const hold = zombie.hitZone === 'legs' ? 1.55 : 1.25;
+      if (zombie.stateTime > hold) this.setState(zombie, 'idle');
       return null;
     }
     if (zombie.state === 'dormant') {
@@ -241,14 +244,16 @@ export class ZombieAI {
     if (zombie.state === 'dead') return;
     zombie.health -= force;
     zombie.grappling = false;
+    zombie.hitZone = extra.zone || 'body';
+    zombie.hitLean = extra.zone === 'head' ? 0.18 : extra.zone === 'legs' ? 0.1 : 0.08;
     const dirX = extra.dirX || 0;
     const dirZ = extra.dirZ || 0;
     const len = Math.hypot(dirX, dirZ);
     if (len > 0.05) {
-      const push = extra.push ? 0.28 : extra.zone === 'head' ? 0.22 : 0.14;
+      const push = extra.push ? 0.32 : extra.zone === 'head' ? 0.26 : extra.zone === 'legs' ? 0.12 : 0.16;
       zombie.x += (dirX / len) * push;
       zombie.z += (dirZ / len) * push;
-      zombie.yaw = Math.atan2(-dirX, -dirZ);
+      zombie.yaw = Math.atan2(-dirX, -dirZ) + (extra.zone === 'head' ? 0.35 : extra.zone === 'arms' ? -0.2 : 0);
     }
     if (zombie.health <= 0) {
       this.setState(zombie, 'dead');

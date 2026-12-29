@@ -2,7 +2,7 @@
 export class DamageSystem {
   apply(zombie, force, react, extra = {}) {
     const zone = extra.zone || 'body';
-    const scaled = zone === 'head' ? force + (extra.lethalHead ? 2 : 1) : force;
+    const scaled = zone === 'head' ? force + (extra.lethalHead ? 2 : 1) : zone === 'arms' ? Math.max(1, force - 0) : force;
     react(zombie, scaled, extra);
     return {
       zombie,
