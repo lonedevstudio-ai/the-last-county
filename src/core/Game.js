@@ -1,0 +1,326 @@
+import * as THREE from 'three';
+import { CROWD_COUNTS } from '../config.js';
+import { Renderer } from './Renderer.js';
+import { AssetManager } from './AssetManager.js';
+import { PerformanceManager } from './PerformanceManager.js';
+import { SpatialGrid } from './SpatialGrid.js';
+import { WorldManager } from '../world/WorldManager.js';
+import { ZombieManager } from '../zombies/ZombieManager.js';
+import { XRManager } from '../xr/XRManager.js';
+import { ControllerInput } from '../xr/ControllerInput.js';
+import { PlayerRig } from '../xr/PlayerRig.js';
+import { HandCalibration } from '../xr/HandCalibration.js';
+import { Locomotion } from '../xr/Locomotion.js';
+import { PhysicalGrab } from '../inventory/PhysicalGrab.js';
+import { Inventory } from '../inventory/Inventory.js';
+import { SurvivalManager } from '../survival/SurvivalManager.js';
+import { CombatManager } from '../combat/CombatManager.js';
+import { BuildingSystem } from '../building/BuildingSystem.js';
+import { LootManager } from '../loot/LootManager.js';
+import { AudioManager } from '../audio/AudioManager.js';
+import { SaveManager } from '../save/SaveManager.js';
+import { MainMenu } from '../ui/MainMenu.js';
+import { PauseMenu } from '../ui/PauseMenu.js';
+import { SettingsPanel } from '../ui/Settings.js';
+import { PerformanceHUD } from '../ui/PerformanceHUD.js';
+import { Wristwatch } from '../ui/Wristwatch.js';
+
+export class Game {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.rendererWrap = new Renderer(canvas);
+    this.renderer = this.rendererWrap.renderer;
+    this.camera = this.rendererWrap.camera;
+    this.scene = new THREE.Scene();
+    this.assets = new AssetManager();
+    this.perf = new PerformanceManager();
+    this.grid = new SpatialGrid(4);
+    this.world = new WorldManager(this.scene);
+    this.zombies = new ZombieManager(this.scene, this.world.navigation);
+    this.playerHits = 0;
+    this.hunt = false;
+    this._sensePos = new THREE.Vector3();
+    this._soundTimer = 0;
+    this.xr = new XRManager(this.renderer);
+    this.input = new ControllerInput();
+    this.player = new PlayerRig(this.scene, this.camera, this.renderer);
+    this.calibration = new HandCalibration();
+    this.locomotion = new Locomotion();
+    this.grab = new PhysicalGrab(this.scene);
+    this.inventory = null;
+    this.survival = new SurvivalManager();
+    this.combat = new CombatManager();
+    this.building = new BuildingSystem();
+    this.loot = new LootManager();
+    this.audio = new AudioManager();
+    this.save = new SaveManager();
+    this.menu = new MainMenu();
+    this.pause = new PauseMenu();
+    this.hud = new PerformanceHUD();
+    this.watch = new Wristwatch();
+    this.settings = null;
+    this.started = false;
+    this.pitch = 0;
+    this.errors = [];
+    this.modeLabel = document.getElementById('mode-label');
+    this.toastEl = document.getElementById('toast');
+  }
+
+  async boot() {
+    this.menu.setStatus('Building courtyard and shamblers…');
+    this.inventory = new Inventory(this.scene, this.player.rig, this.grab);
+    this.grab.inventory = this.inventory;
+    this.inventory.spawnStarterItems();
+    this.zombies.setCount(40);
+    this.locomotion.height = this.calibration.height;
+    this.player.applyCalibration(this.calibration);
+    this.settings = new SettingsPanel(document, this.calibration, this.locomotion);
+    const saved = this.save.loadSettings();
+    if (saved.moveSpeed) this.locomotion.moveSpeed = saved.moveSpeed;
+    if (typeof saved.snapTurnDeg === 'number') this.locomotion.snapTurnDeg = saved.snapTurnDeg;
+    if (saved.turnSensitivity) this.locomotion.turnSensitivity = saved.turnSensitivity;
+    this.settings.syncFromState();
+
+    this.hud.attachVrPanel(THREE, this.camera);
+    await this.xr.checkSupport();
+    this.bindUi();
+    this.bindMobile();
+    this.assets.markReady();
+    this.menu.setStatus(this.xr.supported
+      ? 'Ready. Enter the courtyard, or Enter VR on a Quest headset.'
+      : 'Ready in desktop/mobile preview. Enter VR needs a WebXR headset browser.');
+    this.menu.ready();
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('autostart') === '1' || params.has('count') || params.get('mode')) {
+      this.start();
+      if (params.get('mode') === 'lineup') this.zombies.showLineup();
+      if (params.has('count')) this.setCrowd(Number(params.get('count')));
+    }
+
+    this.renderer.setAnimationLoop((time, frame) => this.frame(time, frame));
+    this.exposeDebug();
+  }
+
+  bindUi() {
+    document.getElementById('btn-start').addEventListener('click', () => this.start());
+    const enterVr = () => this.enterVr();
+    document.getElementById('btn-vr').addEventListener('click', enterVr);
+    document.getElementById('btn-vr-hud').addEventListener('click', enterVr);
+    for (const count of CROWD_COUNTS) {
+      document.getElementById(`btn-crowd-${count}`).addEventListener('click', () => this.setCrowd(count));
+    }
+    document.getElementById('btn-lineup').addEventListener('click', () => {
+      this.zombies.showLineup();
+      this.player.rig.position.set(0, 0, 3.8);
+      this.locomotion.yaw = 0;
+      this.pitch = 0;
+      this.camera.rotation.x = 0;
+      this.modeLabel.textContent = 'Six shambler appearances';
+      this.toast('Line-up: torn shirt, construction, office, hooded, heavyset, gaunt.');
+    });
+    document.getElementById('btn-anim').addEventListener('click', () => {
+      this.zombies.cycleAnimations();
+      this.toast(this.zombies.animPreview ? 'Cycling idle, shambles, swipes, stagger, knockdown, recovery, death.' : 'Crowd behaviour restored.');
+    });
+    document.getElementById('btn-hunt').addEventListener('click', () => {
+      this.hunt = !this.hunt;
+      this.zombies.setHunt(this.hunt);
+      document.getElementById('btn-hunt').classList.toggle('active', this.hunt);
+      this.modeLabel.textContent = this.hunt ? 'Hunt mode · sight and sound' : `Crowd test · ${this.zombies.count} shamblers`;
+      this.toast(this.hunt ? 'Hunt mode: zombies use sight, sound and local navigation.' : 'Crowd test restored.');
+    });
+    this.canvas.addEventListener('click', () => {
+      if (!this.started || this.renderer.xr.isPresenting) return;
+      if (document.pointerLockElement !== this.canvas) this.canvas.requestPointerLock?.();
+    });
+    document.addEventListener('pointerlockchange', () => {
+      this.input.mouse.locked = document.pointerLockElement === this.canvas;
+    });
+  }
+
+  bindMobile() {
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    if (!coarse) return;
+    document.getElementById('mobile').classList.remove('hidden');
+    bindStick(document.getElementById('stick-move'), (x, y) => {
+      this.input.mobileMove.x = x;
+      this.input.mobileMove.y = y;
+    });
+    bindStick(document.getElementById('stick-look'), (x, y) => {
+      this.input.mobileLook.x = x;
+      this.input.mobileLook.y = y;
+    });
+    document.getElementById('mob-sprint').addEventListener('click', () => this.locomotion.toggleSprint());
+    document.getElementById('mob-crouch').addEventListener('click', () => this.locomotion.toggleCrouch());
+    const grabBtn = document.getElementById('mob-grab');
+    grabBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      this.input.desktopGrab = true;
+    });
+    grabBtn.addEventListener('touchend', () => {
+      this.input.desktopGrab = false;
+    });
+  }
+
+  start() {
+    this.started = true;
+    this.menu.hide();
+    document.getElementById('hud').classList.remove('hidden');
+    this.hud.show();
+  }
+
+  setCrowd(count) {
+    this.zombies.setCount(count);
+    this.hunt = false;
+    this.zombies.setHunt(false);
+    document.getElementById('btn-hunt')?.classList.remove('active');
+    this.modeLabel.textContent = `Crowd test · ${count} shamblers`;
+    for (const n of CROWD_COUNTS) {
+      document.getElementById(`btn-crowd-${n}`).classList.toggle('active', n === count);
+    }
+  }
+
+  async enterVr() {
+    try {
+      if (!this.started) this.start();
+      await this.xr.enter();
+      this.hud.setVrVisible(true);
+      this.toast('VR session started.');
+    } catch (err) {
+      this.toast(err.message || 'Could not start VR.');
+    }
+  }
+
+  toast(text) {
+    this.toastEl.textContent = text;
+    this.toastEl.classList.remove('hidden');
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => this.toastEl.classList.add('hidden'), 2800);
+  }
+
+  frame(time, frame) {
+    const now = performance.now();
+    const dt = this.perf.beginFrame(now);
+    const presenting = this.renderer.xr.isPresenting;
+
+    if (presenting) this.input.sampleXR(this.renderer.xr.getSession());
+    else this.input.sampleDesktop();
+
+    if (this.started && !this.pause.open) {
+      this.updateDesktopLook(dt, presenting);
+      const move = this.locomotion.update(dt, this.input, this.player.rig);
+      this.player.applyCalibration(this.calibration);
+      this.player.update(dt, this.input, this.locomotion, presenting);
+      this.grab.update(dt, this.input, this.player, presenting);
+      this.inventory.update(dt, this.input, this.player, presenting);
+      this.locomotion.carryMass = this.inventory.carryMass();
+      const cam = presenting ? this.renderer.xr.getCamera() : this.camera;
+      const sense = this.makeSense(cam, move);
+      this._soundTimer += dt;
+      if (this.hunt && move && move.moving && this._soundTimer > 0.28) {
+        const radius = this.locomotion.sprinting ? 14 : this.locomotion.crouching ? 3 : 6.5;
+        this.zombies.ai.emitSound(sense.x, sense.z, radius);
+        this._soundTimer = 0;
+      }
+      this.zombies.update(dt, time * 0.001, cam, sense);
+      if (this.zombies.lastHits.length) {
+        this.playerHits += this.zombies.lastHits.length;
+        this.toast(`Hit by a shambler (${this.playerHits}).`);
+      }
+      if (this.input.keys.has('KeyF')) {
+        this.zombies.reactNearest(sense.x, sense.z, 1);
+        this.input.keys.delete('KeyF');
+      }
+      if (this.input.keys.has('KeyG')) {
+        this.zombies.reactNearest(sense.x, sense.z, 2);
+        this.input.keys.delete('KeyG');
+      }
+      this.world.update(dt);
+    } else {
+      const cam = presenting ? this.renderer.xr.getCamera() : this.camera;
+      this.zombies.update(dt, time * 0.001, cam);
+    }
+
+    if (this.input.right.primary) {
+      if (!this._pauseLatch) {
+        this.pause.toggle();
+        this._pauseLatch = true;
+      }
+    } else this._pauseLatch = false;
+
+    const cam = presenting ? this.renderer.xr.getCamera() : this.camera;
+    this.rendererWrap.render(this.scene, cam);
+    this.perf.captureRenderer(this.renderer);
+    const zstats = this.zombies.stats();
+    this.hud.update(this.perf.snapshot({ zombies: zstats.zombies, lod: zstats.lod }));
+    this.hud.setVrVisible(presenting);
+  }
+
+  makeSense(camera, move) {
+    camera.getWorldPosition(this._sensePos);
+    return {
+      x: this._sensePos.x,
+      z: this._sensePos.z,
+      crouching: this.locomotion.crouching,
+      sprinting: this.locomotion.sprinting,
+      moving: !!(move && move.moving)
+    };
+  }
+
+  updateDesktopLook(dt, presenting) {
+    if (presenting) return;
+    const mouse = this.input.consumeMouse();
+    this.locomotion.yaw -= mouse.dx * 0.0022;
+    this.pitch -= mouse.dy * 0.0022;
+    this.pitch = Math.max(-1.2, Math.min(1.2, this.pitch));
+    this.camera.rotation.x = this.pitch;
+    this.locomotion.yaw -= this.input.mobileLook.x * dt * 1.6;
+    this.pitch -= this.input.mobileLook.y * dt * 1.2;
+    if (this.input.keys.has('KeyQ')) this.locomotion.yaw += dt * 1.8;
+    if (this.input.keys.has('KeyE') && !this.input.desktopGrab) {
+      /* E is grab; snap turn uses buttons in HUD-less preview via mouse */
+    }
+    if (this.input.keys.has('KeyZ')) this.locomotion.yaw += (30 * Math.PI) / 180;
+    if (this.input.keys.has('KeyX')) this.locomotion.yaw -= (30 * Math.PI) / 180;
+    if (this.input.keys.has('KeyZ')) this.input.keys.delete('KeyZ');
+    if (this.input.keys.has('KeyX')) this.input.keys.delete('KeyX');
+  }
+
+  exposeDebug() {
+    const game = this;
+    window.__LAST_COUNTY__ = {
+      ready: true,
+      game,
+      setCount: (n) => game.setCrowd(n),
+      showLineup: () => game.zombies.showLineup(),
+      setHunt: (on) => {
+        game.hunt = !!on;
+        game.zombies.setHunt(game.hunt);
+      },
+      stats: () => game.perf.snapshot(game.zombies.stats()),
+      triangleReport: () => game.zombies.model.report(),
+      rendererTriangles: () => game.perf.triangles,
+      errors: game.errors
+    };
+  }
+}
+
+function bindStick(el, cb) {
+  const rect = () => el.getBoundingClientRect();
+  const handle = (touch) => {
+    const r = rect();
+    const x = ((touch.clientX - r.left) / r.width) * 2 - 1;
+    const y = ((touch.clientY - r.top) / r.height) * 2 - 1;
+    cb(Math.max(-1, Math.min(1, x)), Math.max(-1, Math.min(1, y)));
+  };
+  el.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    handle(e.changedTouches[0]);
+  }, { passive: false });
+  el.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+    handle(e.changedTouches[0]);
+  }, { passive: false });
+  el.addEventListener('touchend', () => cb(0, 0));
+}

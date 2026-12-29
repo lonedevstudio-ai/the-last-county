@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#1a1c18">
+  <meta name="description" content="THE LAST COUNTY — single-player British zombie survival for Meta Quest 3, played in the Quest Browser with WebXR.">
+  <title>THE LAST COUNTY</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23121410'/><text x='16' y='22' text-anchor='middle' font-size='16' fill='%23c4b48a'>L</text></svg>">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/three.module.js",
+      "three/addons/": "./vendor/three/addons/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene" aria-label="THE LAST COUNTY game view"></canvas>
+
+    <div id="boot" class="panel boot-panel">
+      <p class="eyebrow">Meta Quest 3 · WebXR</p>
+      <h1>THE LAST COUNTY</h1>
+      <p class="lede">Abandoned Britain. Grounded survival. Played standing in the Quest Browser.</p>
+      <p id="boot-status" class="status">Loading renderer…</p>
+      <div class="boot-actions">
+        <button id="btn-start" type="button" disabled>Enter courtyard</button>
+        <button id="btn-vr" type="button" class="vr">Enter VR</button>
+      </div>
+      <p class="hint">Desktop preview: WASD move, mouse look, Shift sprint, C crouch, E grab, Q/E snap turn. Quest: see README.</p>
+    </div>
+
+    <header id="hud" class="hud hidden">
+      <div class="hud-left">
+        <strong>THE LAST COUNTY</strong>
+        <span id="mode-label">Courtyard test</span>
+      </div>
+      <div class="hud-right">
+        <button id="btn-crowd-10" type="button" data-count="10">10</button>
+        <button id="btn-crowd-20" type="button" data-count="20">20</button>
+        <button id="btn-crowd-40" type="button" data-count="40" class="active">40</button>
+        <button id="btn-crowd-60" type="button" data-count="60">60</button>
+        <button id="btn-lineup" type="button">Six appearances</button>
+        <button id="btn-anim" type="button">Cycle animations</button>
+        <button id="btn-hunt" type="button">Hunt mode</button>
+        <button id="btn-settings" type="button">Settings</button>
+        <button id="btn-vr-hud" type="button" class="vr">Enter VR</button>
+      </div>
+    </header>
+
+    <aside id="diag" class="diag hidden" aria-live="polite">
+      <div>FPS <span id="diag-fps">—</span></div>
+      <div>Frame <span id="diag-frame">—</span> ms</div>
+      <div>Draws <span id="diag-draws">—</span></div>
+      <div>Tris <span id="diag-tris">—</span></div>
+      <div>Zombies <span id="diag-zombies">—</span></div>
+      <div>LOD <span id="diag-lod">—</span></div>
+    </aside>
+
+    <div id="settings" class="panel settings-panel hidden">
+      <h2>Settings</h2>
+      <label>Player height (m) <input id="set-height" type="range" min="1.2" max="2.1" step="0.01" value="1.7"></label>
+      <label>Move speed <input id="set-move" type="range" min="0.6" max="2.4" step="0.05" value="1.35"></label>
+      <label>Snap turn
+        <select id="set-snap">
+          <option value="0">Smooth turn</option>
+          <option value="30" selected>Snap 30°</option>
+          <option value="45">Snap 45°</option>
+          <option value="60">Snap 60°</option>
+        </select>
+      </label>
+      <label>Turn sensitivity <input id="set-turn" type="range" min="0.4" max="2.2" step="0.05" value="1"></label>
+      <fieldset>
+        <legend>Left hand calibration</legend>
+        <label>X <input id="cal-l-x" type="range" min="-0.12" max="0.12" step="0.005" value="0"></label>
+        <label>Y <input id="cal-l-y" type="range" min="-0.12" max="0.12" step="0.005" value="0"></label>
+        <label>Z <input id="cal-l-z" type="range" min="-0.12" max="0.12" step="0.005" value="0"></label>
+        <label>Pitch <input id="cal-l-pitch" type="range" min="-0.6" max="0.6" step="0.01" value="0"></label>
+        <label>Yaw <input id="cal-l-yaw" type="range" min="-0.6" max="0.6" step="0.01" value="0"></label>
+        <label>Roll <input id="cal-l-roll" type="range" min="-0.6" max="0.6" step="0.01" value="0"></label>
+      </fieldset>
+      <fieldset>
+        <legend>Right hand calibration</legend>
+        <label>X <input id="cal-r-x" type="range" min="-0.12" max="0.12" step="0.005" value="0"></label>
+        <label>Y <input id="cal-r-y" type="range" min="-0.12" max="0.12" step="0.005" value="0"></label>
+        <label>Z <input id="cal-r-z" type="range" min="-0.12" max="0.12" step="0.005" value="0"></label>
+        <label>Pitch <input id="cal-r-pitch" type="range" min="-0.6" max="0.6" step="0.01" value="0"></label>
+        <label>Yaw <input id="cal-r-yaw" type="range" min="-0.6" max="0.6" step="0.01" value="0"></label>
+        <label>Roll <input id="cal-r-roll" type="range" min="-0.6" max="0.6" step="0.01" value="0"></label>
+      </fieldset>
+      <button id="btn-settings-close" type="button">Close</button>
+    </div>
+
+    <div id="mobile" class="mobile hidden">
+      <div id="stick-move" class="stick" aria-label="Move"></div>
+      <div id="stick-look" class="stick look" aria-label="Look"></div>
+      <div class="mobile-btns">
+        <button id="mob-sprint" type="button">Sprint</button>
+        <button id="mob-crouch" type="button">Crouch</button>
+        <button id="mob-grab" type="button">Grab</button>
+      </div>
+    </div>
+
+    <div id="vr-diag" class="hidden"></div>
+    <p id="toast" class="toast hidden"></p>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
