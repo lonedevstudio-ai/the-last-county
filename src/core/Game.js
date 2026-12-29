@@ -14,6 +14,9 @@ import { Locomotion } from '../xr/Locomotion.js';
 import { PhysicalGrab } from '../inventory/PhysicalGrab.js';
 import { Inventory } from '../inventory/Inventory.js';
 import { SurvivalManager } from '../survival/SurvivalManager.js';
+import { ArmInjuries } from '../survival/ArmInjuries.js';
+import { Infection } from '../survival/Infection.js';
+import { MedicalInteractions } from '../survival/MedicalInteractions.js';
 import { CombatManager } from '../combat/CombatManager.js';
 import { BuildingSystem } from '../building/BuildingSystem.js';
 import { LootManager } from '../loot/LootManager.js';
@@ -46,9 +49,13 @@ export class Game {
     this.player = new PlayerRig(this.scene, this.camera, this.renderer);
     this.calibration = new HandCalibration();
     this.locomotion = new Locomotion();
+    this.locomotion.world = this.world;
     this.grab = new PhysicalGrab(this.scene);
     this.inventory = null;
     this.survival = new SurvivalManager();
+    this.injuries = new ArmInjuries();
+    this.infection = new Infection();
+    this.medical = new MedicalInteractions(this.injuries, this.infection);
     this.combat = new CombatManager();
     this.building = new BuildingSystem();
     this.loot = new LootManager();
@@ -82,6 +89,7 @@ export class Game {
     this.settings.syncFromState();
 
     this.hud.attachVrPanel(THREE, this.camera);
+    this.watch.attach(this.player.desktopHands[0]);
     await this.xr.checkSupport();
     this.bindUi();
     this.bindMobile();
@@ -95,6 +103,7 @@ export class Game {
     if (params.get('autostart') === '1' || params.has('count') || params.get('mode')) {
       this.start();
       if (params.get('mode') === 'lineup') this.zombies.showLineup();
+      if (params.get('mode') === 'village') this.enterVillage();
       if (params.has('count')) this.setCrowd(Number(params.get('count')));
     }
 
@@ -112,7 +121,7 @@ export class Game {
     }
     document.getElementById('btn-lineup').addEventListener('click', () => {
       this.zombies.showLineup();
-      this.player.rig.position.set(0, 0, 3.8);
+      this.player.rig.position.set(0, 0, 3.4);
       this.locomotion.yaw = 0;
       this.pitch = 0;
       this.camera.rotation.x = 0;
@@ -130,6 +139,8 @@ export class Game {
       this.modeLabel.textContent = this.hunt ? 'Hunt mode · sight and sound' : `Crowd test · ${this.zombies.count} shamblers`;
       this.toast(this.hunt ? 'Hunt mode: zombies use sight, sound and local navigation.' : 'Crowd test restored.');
     });
+    document.getElementById('btn-village').addEventListener('click', () => this.enterVillage());
+    document.getElementById('btn-courtyard').addEventListener('click', () => this.enterCourtyard());
     this.canvas.addEventListener('click', () => {
       if (!this.started || this.renderer.xr.isPresenting) return;
       if (document.pointerLockElement !== this.canvas) this.canvas.requestPointerLock?.();
@@ -168,6 +179,22 @@ export class Game {
     this.menu.hide();
     document.getElementById('hud').classList.remove('hidden');
     this.hud.show();
+  }
+
+  enterVillage() {
+    this.world.setMode('village');
+    this.player.rig.position.set(0, 0, 8);
+    this.locomotion.yaw = Math.PI;
+    this.zombies.setCount(12);
+    this.modeLabel.textContent = 'Harrow End · streamed village';
+    this.toast('Harrow End. Trigger or R to use doors and search containers.');
+  }
+
+  enterCourtyard() {
+    this.world.setMode('courtyard');
+    this.player.rig.position.set(0, 0, 6.5);
+    this.locomotion.yaw = 0;
+    this.setCrowd(40);
   }
 
   setCrowd(count) {
@@ -226,6 +253,10 @@ export class Game {
       this.zombies.update(dt, time * 0.001, cam, sense);
       if (this.zombies.lastHits.length) {
         this.playerHits += this.zombies.lastHits.length;
+        const side = this.playerHits % 2 ? 'left' : 'right';
+        this.injuries.wound(side, 'bite', 0.22);
+        this.infection.expose(0.18);
+        this.survival.health = Math.max(0.1, this.survival.health - 0.08);
         this.toast(`Hit by a shambler (${this.playerHits}).`);
       }
       if (this.input.keys.has('KeyF')) {
@@ -236,7 +267,24 @@ export class Game {
         this.zombies.reactNearest(sense.x, sense.z, 2);
         this.input.keys.delete('KeyG');
       }
-      this.world.update(dt);
+      this.survival.stamina = this.locomotion.stamina;
+      this.survival.update(dt, !!(move && move.moving), this.locomotion.sprinting, this.locomotion.crouching);
+      this.injuries.update(dt);
+      this.infection.update(dt);
+      if (this.input.keys.has('KeyT')) {
+        this.watch.setVisible(!this.watch.visible);
+        this.input.keys.delete('KeyT');
+      }
+      if (this.input.keys.has('KeyB')) {
+        this.medical.treatArm('left');
+        this.input.keys.delete('KeyB');
+        this.toast('Bandaged left arm.');
+      }
+      this.watch.update(this.survival, this.infection, this.injuries);
+      this.world.update(dt, this.player.rig.position);
+      if (this.world.mode === 'village') {
+        this.world.interact.update(this.input, cam, this.world, (msg) => this.toast(msg));
+      }
     } else {
       const cam = presenting ? this.renderer.xr.getCamera() : this.camera;
       this.zombies.update(dt, time * 0.001, cam);
@@ -298,6 +346,20 @@ export class Game {
         game.hunt = !!on;
         game.zombies.setHunt(game.hunt);
       },
+      enterVillage: () => game.enterVillage(),
+      survival: () => ({
+        ...game.survival.snapshot(),
+        infection: game.infection.stage,
+        leftArm: game.injuries.left,
+        rightArm: game.injuries.right,
+        watch: game.watch.visible
+      }),
+      worldStats: () => ({
+        mode: game.world.mode,
+        chunks: game.world.chunks.stats(),
+        containers: game.world.containers.containers.length,
+        doors: game.world.chunks.doors.length
+      }),
       stats: () => game.perf.snapshot(game.zombies.stats()),
       triangleReport: () => game.zombies.model.report(),
       rendererTriangles: () => game.perf.triangles,

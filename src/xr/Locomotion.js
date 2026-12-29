@@ -17,6 +17,7 @@ export class Locomotion {
     this.prevLeftClick = false;
     this.prevRightClick = false;
     this.carryMass = 0;
+    this.world = null;
   }
 
   toggleSprint() {
@@ -72,9 +73,15 @@ export class Locomotion {
     rig.position.x += dx;
     rig.position.z += dz;
 
-    const limit = COURTYARD.size * 0.5 - 1.2;
-    rig.position.x = Math.max(-limit, Math.min(limit, rig.position.x));
-    rig.position.z = Math.max(-limit, Math.min(limit, rig.position.z));
+    if (this.world && this.world.mode === 'village') {
+      const resolved = this.world.resolvePlayer(rig.position.x, rig.position.z);
+      rig.position.x = resolved.x;
+      rig.position.z = resolved.z;
+    } else {
+      const limit = COURTYARD.size * 0.5 - 1.2;
+      rig.position.x = Math.max(-limit, Math.min(limit, rig.position.x));
+      rig.position.z = Math.max(-limit, Math.min(limit, rig.position.z));
+    }
 
     const eye = this.crouching ? PLAYER.crouchHeight : this.height;
     rig.userData.eyeHeight = eye;

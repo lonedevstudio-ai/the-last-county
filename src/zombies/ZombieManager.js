@@ -90,7 +90,7 @@ export class ZombieManager {
       z.appearance = i;
       z.x = (i - 2.5) * 1.15;
       z.z = 0;
-      z.yaw = Math.PI;
+      z.yaw = 0;
       z.mode = 'idle';
       z.previewAnim = ANIM.idle;
       z.desiredAnim = ANIM.idle;

@@ -57,10 +57,15 @@ varying vec3 vWorldPos;
 
 void main() {
   vec3 n = normalize(vNormal);
+  float grit = fract(sin(dot(vWorldPos.xz + vWorldPos.y, vec2(12.9898, 78.233))) * 43758.5453);
+  n = normalize(n + vec3(grit - 0.5, 0.0, grit - 0.5) * 0.08);
   float ndl = max(dot(n, normalize(lightDir)), 0.0);
   float hemi = 0.5 + 0.5 * n.y;
-  vec3 lit = vColor * (ambientColor * hemi + sunColor * ndl + vec3(0.12));
-  lit = pow(max(lit, vec3(0.0)), vec3(0.85));
+  float wrap = max(dot(n, normalize(lightDir)) * 0.5 + 0.5, 0.0);
+  vec3 lit = vColor * (ambientColor * hemi + sunColor * ndl + vec3(0.1));
+  lit *= 0.9 + grit * 0.12;
+  lit += vColor * wrap * 0.06;
+  lit = pow(max(lit, vec3(0.0)), vec3(0.88));
   float depth = length(vWorldPos - cameraPosition);
   float fog = clamp((depth - fogNear) / max(0.001, fogFar - fogNear), 0.0, 1.0);
   gl_FragColor = vec4(mix(lit, fogColor, fog), 1.0);
