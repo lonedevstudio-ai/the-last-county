@@ -14,6 +14,9 @@ import { Locomotion } from '../xr/Locomotion.js';
 import { PhysicalGrab } from '../inventory/PhysicalGrab.js';
 import { Inventory } from '../inventory/Inventory.js';
 import { SurvivalManager } from '../survival/SurvivalManager.js';
+import { ArmInjuries } from '../survival/ArmInjuries.js';
+import { Infection } from '../survival/Infection.js';
+import { MedicalInteractions } from '../survival/MedicalInteractions.js';
 import { CombatManager } from '../combat/CombatManager.js';
 import { BuildingSystem } from '../building/BuildingSystem.js';
 import { LootManager } from '../loot/LootManager.js';
@@ -50,6 +53,9 @@ export class Game {
     this.grab = new PhysicalGrab(this.scene);
     this.inventory = null;
     this.survival = new SurvivalManager();
+    this.injuries = new ArmInjuries();
+    this.infection = new Infection();
+    this.medical = new MedicalInteractions(this.injuries, this.infection);
     this.combat = new CombatManager();
     this.building = new BuildingSystem();
     this.loot = new LootManager();
@@ -83,6 +89,7 @@ export class Game {
     this.settings.syncFromState();
 
     this.hud.attachVrPanel(THREE, this.camera);
+    this.watch.attach(this.player.desktopHands[0]);
     await this.xr.checkSupport();
     this.bindUi();
     this.bindMobile();
@@ -246,6 +253,10 @@ export class Game {
       this.zombies.update(dt, time * 0.001, cam, sense);
       if (this.zombies.lastHits.length) {
         this.playerHits += this.zombies.lastHits.length;
+        const side = this.playerHits % 2 ? 'left' : 'right';
+        this.injuries.wound(side, 'bite', 0.22);
+        this.infection.expose(0.18);
+        this.survival.health = Math.max(0.1, this.survival.health - 0.08);
         this.toast(`Hit by a shambler (${this.playerHits}).`);
       }
       if (this.input.keys.has('KeyF')) {
@@ -256,6 +267,20 @@ export class Game {
         this.zombies.reactNearest(sense.x, sense.z, 2);
         this.input.keys.delete('KeyG');
       }
+      this.survival.stamina = this.locomotion.stamina;
+      this.survival.update(dt, !!(move && move.moving), this.locomotion.sprinting, this.locomotion.crouching);
+      this.injuries.update(dt);
+      this.infection.update(dt);
+      if (this.input.keys.has('KeyT')) {
+        this.watch.setVisible(!this.watch.visible);
+        this.input.keys.delete('KeyT');
+      }
+      if (this.input.keys.has('KeyB')) {
+        this.medical.treatArm('left');
+        this.input.keys.delete('KeyB');
+        this.toast('Bandaged left arm.');
+      }
+      this.watch.update(this.survival, this.infection, this.injuries);
       this.world.update(dt, this.player.rig.position);
       if (this.world.mode === 'village') {
         this.world.interact.update(this.input, cam, this.world, (msg) => this.toast(msg));
@@ -322,6 +347,13 @@ export class Game {
         game.zombies.setHunt(game.hunt);
       },
       enterVillage: () => game.enterVillage(),
+      survival: () => ({
+        ...game.survival.snapshot(),
+        infection: game.infection.stage,
+        leftArm: game.injuries.left,
+        rightArm: game.injuries.right,
+        watch: game.watch.visible
+      }),
       worldStats: () => ({
         mode: game.world.mode,
         chunks: game.world.chunks.stats(),
