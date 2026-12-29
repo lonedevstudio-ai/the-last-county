@@ -10,7 +10,7 @@ Headset performance has **not** been verified on a real Quest 3.
 
 | Bullet | Status |
 | --- | --- |
-| Complete single-player open-world zombie survival for Quest 3 / WebXR | partial — playable systems through Phase 9; persistence and polish still ahead |
+| Complete single-player open-world zombie survival for Quest 3 / WebXR | partial — Phases 1–10 systems are in; remaining gaps are listed below |
 | Physical VR immersion, realistic survival, persistent world, standalone performance | partial |
 | No desktop toolchain required for the owner | done |
 | GitHub Pages over HTTPS | done |
@@ -24,7 +24,7 @@ Headset performance has **not** been verified on a real Quest 3.
 | Three.js, JavaScript, HTML, CSS, WebXR, WebGL 2 | done |
 | GLB/glTF where appropriate | partial — procedural geometry is the current asset path |
 | Spatial Web Audio | partial — pooled spatial groans, birds and weather cues |
-| IndexedDB persistent world data | partial — SaveManager opens IndexedDB; world saves are Phase 10 |
+| IndexedDB persistent world data | done — world slot, backup, export and import |
 | GitHub Pages, immersive VR, Touch Plus | done |
 | Modular source, async loading, procedural geometry | done |
 | Original or licensed assets | done |
@@ -199,8 +199,8 @@ Headset performance has **not** been verified on a real Quest 3.
 
 | Bullet | Status |
 | --- | --- |
-| Configurable death, persist world, drop kit, new survivor | not started — Phase 10 |
-| Alternative death settings and difficulty presets | not started |
+| Configurable death, persist world, drop kit, new survivor | done |
+| Alternative death settings and difficulty presets | done — Casual, Survivor, Hardcore, Custom |
 
 ## 21. Full survival combat
 
@@ -273,7 +273,7 @@ Headset performance has **not** been verified on a real Quest 3.
 
 | Bullet | Status |
 | --- | --- |
-| Persistent skills through gameplay | not started — Phase 10 |
+| Persistent skills through gameplay | partial — skill XP and levels persist; balance still open |
 
 ## 28. Day and night
 
@@ -297,13 +297,13 @@ Headset performance has **not** been verified on a real Quest 3.
 
 | Bullet | Status |
 | --- | --- |
-| Main menu, VR menus, Y pause, full settings | partial — boot, settings and diagnostics exist; full menus are Phase 10 |
+| Main menu, VR menus, Y pause, full settings | partial — new/continue/load, pause save/export, difficulty and death settings; VR world-space menus still thin |
 
 ## 32. Save system
 
 | Bullet | Status |
 | --- | --- |
-| IndexedDB, versioned saves, autosave, export/import | partial — settings and some local state; full save is Phase 10 |
+| IndexedDB, versioned saves, autosave, export/import | done |
 
 ## 33. Starting gameplay
 
@@ -331,7 +331,7 @@ Headset performance has **not** been verified on a real Quest 3.
 | 7 Combat | done |
 | 8 Base building | done |
 | 9 Complete initial world | partial — 2 km county, loot, weather, day/night and spatial cues; finer road dressing remains |
-| 10 Persistence and polish | not started |
+| 10 Persistence and polish | partial — saves, death, difficulty and menus; headset polish and texture pass remain |
 
 ## 36. Testing checklist
 

@@ -27,9 +27,16 @@
       <p class="lede">Abandoned Britain. Grounded survival. Played standing in the Quest Browser.</p>
       <p id="boot-status" class="status">Loading renderer…</p>
       <div class="boot-actions">
+        <button id="btn-new" type="button" disabled>New game</button>
+        <button id="btn-continue" type="button" disabled>Continue</button>
+        <button id="btn-load" type="button" disabled>Load game</button>
+        <button id="btn-difficulty" type="button">Difficulty</button>
         <button id="btn-start" type="button" disabled>Enter courtyard</button>
+        <button id="btn-controls" type="button">Controls</button>
+        <button id="btn-credits" type="button">Credits</button>
         <button id="btn-vr" type="button" class="vr">Enter VR</button>
       </div>
+      <p id="menu-extra" class="hint hidden"></p>
       <p class="hint">Desktop preview: WASD move, mouse look, Shift sprint, C crouch, E grab, click to use a held tool or eat. B cycles build pieces. Quest: grip to grab, trigger to use.</p>
     </div>
 
@@ -93,7 +100,42 @@
         <label>Yaw <input id="cal-r-yaw" type="range" min="-0.6" max="0.6" step="0.01" value="0"></label>
         <label>Roll <input id="cal-r-roll" type="range" min="-0.6" max="0.6" step="0.01" value="0"></label>
       </fieldset>
+      <label>Difficulty
+        <select id="set-difficulty">
+          <option value="casual">Casual</option>
+          <option value="survivor" selected>Survivor</option>
+          <option value="hardcore">Hardcore</option>
+          <option value="custom">Custom</option>
+        </select>
+      </label>
+      <label>Infection
+        <select id="set-infection">
+          <option value="disabled">Disabled</option>
+          <option value="treatable" selected>Treatable</option>
+          <option value="fatal">Fatal</option>
+        </select>
+      </label>
+      <label>Death mode
+        <select id="set-death">
+          <option value="persistent" selected>New survivor, persistent world</option>
+          <option value="checkpoint">Respawn at last checkpoint</option>
+          <option value="permanent">Permanent death</option>
+        </select>
+      </label>
       <button id="btn-settings-close" type="button">Close</button>
+    </div>
+
+    <div id="pause" class="panel pause-panel hidden">
+      <h2>Paused</h2>
+      <div class="boot-actions">
+        <button id="btn-resume" type="button">Resume</button>
+        <button id="btn-save" type="button">Save</button>
+        <button id="btn-pause-load" type="button">Load</button>
+        <button id="btn-export" type="button">Export save</button>
+        <button id="btn-import" type="button">Import save</button>
+        <button id="btn-pause-settings" type="button">Settings</button>
+      </div>
+      <input id="import-file" type="file" accept="application/json" class="hidden">
     </div>
 
     <div id="mobile" class="mobile hidden">

@@ -22,6 +22,8 @@ import { BuildingSystem } from '../building/BuildingSystem.js';
 import { LootManager } from '../loot/LootManager.js';
 import { AudioManager } from '../audio/AudioManager.js';
 import { SaveManager } from '../save/SaveManager.js';
+import { SkillManager } from '../survival/SkillManager.js';
+import { DeathSystem } from '../survival/DeathSystem.js';
 import { MainMenu } from '../ui/MainMenu.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
 import { SettingsPanel } from '../ui/Settings.js';
@@ -61,6 +63,8 @@ export class Game {
     this.loot = new LootManager();
     this.audio = new AudioManager();
     this.save = new SaveManager();
+    this.skills = new SkillManager();
+    this.death = new DeathSystem();
     this.menu = new MainMenu();
     this.pause = new PauseMenu();
     this.hud = new PerformanceHUD();
@@ -93,6 +97,8 @@ export class Game {
     if (typeof saved.snapTurnDeg === 'number') this.locomotion.snapTurnDeg = saved.snapTurnDeg;
     if (saved.turnSensitivity) this.locomotion.turnSensitivity = saved.turnSensitivity;
     this.settings.syncFromState();
+    await this.save.open();
+    this.applyDifficulty(saved.difficulty || 'survivor');
 
     this.hud.attachVrPanel(THREE, this.camera);
     this.watch.attach(this.player.desktopHands[0]);
@@ -119,6 +125,22 @@ export class Game {
 
   bindUi() {
     document.getElementById('btn-start').addEventListener('click', () => this.start());
+    document.getElementById('btn-new').addEventListener('click', () => {
+      this.start();
+      this.enterVillage();
+    });
+    document.getElementById('btn-continue').addEventListener('click', () => this.continueGame());
+    document.getElementById('btn-load').addEventListener('click', () => this.continueGame());
+    document.getElementById('btn-difficulty').addEventListener('click', () => this.settings.toggle(true));
+    document.getElementById('btn-controls').addEventListener('click', () => this.showMenuNote('Quest: left stick move, right stick turn, grip grab, trigger use, Y pause. Desktop: WASD, mouse, E, click, Y.'));
+    document.getElementById('btn-credits').addEventListener('click', () => this.showMenuNote('THE LAST COUNTY. Original game code. Three.js is MIT licensed.'));
+    document.getElementById('btn-resume').addEventListener('click', () => this.pause.setOpen(false));
+    document.getElementById('btn-save').addEventListener('click', () => this.saveGame());
+    document.getElementById('btn-pause-load').addEventListener('click', () => this.continueGame());
+    document.getElementById('btn-export').addEventListener('click', () => this.exportSave());
+    document.getElementById('btn-import').addEventListener('click', () => document.getElementById('import-file').click());
+    document.getElementById('btn-pause-settings').addEventListener('click', () => this.settings.toggle(true));
+    document.getElementById('import-file').addEventListener('change', (e) => this.importSaveFile(e));
     const enterVr = () => this.enterVr();
     document.getElementById('btn-vr').addEventListener('click', enterVr);
     document.getElementById('btn-vr-hud').addEventListener('click', enterVr);
@@ -320,9 +342,17 @@ export class Game {
         }
       }
       this.survival.stamina = this.locomotion.stamina;
-      this.survival.update(dt, !!(move && move.moving), this.locomotion.sprinting, this.locomotion.crouching);
+      this.survival.update(dt, !!(move && move.moving), this.locomotion.sprinting, this.locomotion.crouching, this.death.preset().hunger);
       this.injuries.update(dt);
       this.infection.update(dt);
+      this.save.autosaveTimer += dt;
+      if (this.save.autosaveTimer > 30) {
+        this.save.autosaveTimer = 0;
+        this.saveGame(true);
+      }
+      if (this.survival.health <= 0.12 || (this.infection.stage === 'critical' && this.death.settings.infection === 'fatal')) {
+        this.handleDeath();
+      }
       this.player.handWorldPosition(0, presenting, this._sensePos);
       const eyeY = this.player.rig.userData.eyeHeight || 1.7;
       const raised = this._sensePos.y > eyeY - 0.18 && Math.hypot(this._sensePos.x - cam.position.x, this._sensePos.z - cam.position.z) < 0.45;
@@ -386,6 +416,118 @@ export class Game {
     if (this.input.keys.has('KeyX')) this.locomotion.yaw -= (30 * Math.PI) / 180;
     if (this.input.keys.has('KeyZ')) this.input.keys.delete('KeyZ');
     if (this.input.keys.has('KeyX')) this.input.keys.delete('KeyX');
+  }
+
+  showMenuNote(text) {
+    const el = document.getElementById('menu-extra');
+    el.textContent = text;
+    el.classList.remove('hidden');
+  }
+
+  applyDifficulty(name) {
+    this.death.setDifficulty(name);
+    this.infection.mode = this.death.settings.infection;
+    const select = document.getElementById('set-difficulty');
+    if (select) select.value = this.death.difficulty;
+  }
+
+  snapshot() {
+    return {
+      player: {
+        x: this.player.rig.position.x,
+        y: this.player.rig.position.y,
+        z: this.player.rig.position.z,
+        yaw: this.locomotion.yaw
+      },
+      survival: this.survival.snapshot(),
+      infection: { level: this.infection.level, stage: this.infection.stage, mode: this.infection.mode },
+      injuries: { left: { ...this.injuries.left }, right: { ...this.injuries.right } },
+      inventory: this.inventory.items.serialize(),
+      skills: this.skills.snapshot(),
+      structures: JSON.parse(localStorage.getItem('tlc-fortify-v2') || '{}'),
+      containers: this.world.containers.saved,
+      timeOfDay: this.world.dayNight.timeOfDay,
+      weather: this.world.weather.state,
+      difficulty: this.death.difficulty,
+      death: this.death.settings,
+      mode: this.world.mode
+    };
+  }
+
+  async saveGame(silent = false) {
+    await this.save.saveWorld(this.snapshot());
+    if (!silent) this.toast('Game saved.');
+  }
+
+  async continueGame() {
+    const data = await this.save.loadWorld();
+    if (!data) {
+      this.toast('No save found.');
+      return;
+    }
+    this.start();
+    this.applySave(data);
+    this.toast('Save loaded.');
+  }
+
+  applySave(data) {
+    if (data.mode === 'county' || data.mode === 'village') this.enterVillage();
+    if (data.player) {
+      this.player.rig.position.set(data.player.x, data.player.y || 0, data.player.z);
+      this.locomotion.yaw = data.player.yaw || 0;
+    }
+    if (data.survival) Object.assign(this.survival, data.survival);
+    if (data.infection) {
+      this.infection.level = data.infection.level || 0;
+      this.infection.mode = data.infection.mode || 'treatable';
+      this.infection.refresh();
+    }
+    if (data.injuries) {
+      Object.assign(this.injuries.left, data.injuries.left || {});
+      Object.assign(this.injuries.right, data.injuries.right || {});
+    }
+    if (data.skills) this.skills.restore(data.skills, true);
+    if (typeof data.timeOfDay === 'number') this.world.dayNight.timeOfDay = data.timeOfDay;
+    if (data.weather) this.world.weather.setState(data.weather);
+    if (data.difficulty) this.applyDifficulty(data.difficulty);
+    if (data.death) this.death.settings = { ...this.death.settings, ...data.death };
+    if (data.containers) {
+      this.world.containers.saved = data.containers;
+      this.world.containers.persist();
+    }
+  }
+
+  exportSave() {
+    const blob = new Blob([this.save.exportSave(this.snapshot())], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'the-last-county-save.json';
+    a.click();
+    this.toast('Save exported.');
+  }
+
+  async importSaveFile(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    const data = this.save.importSave(text);
+    await this.save.saveWorld(data);
+    this.applySave(data);
+    this.toast('Save imported.');
+  }
+
+  handleDeath() {
+    if (this.death.dead) return;
+    if (this.death.settings.mode === 'permanent') {
+      this.death.kill(this.player.rig.position, this.inventory);
+      this.toast('You died. Permanent death is enabled.');
+      this.pause.setOpen(true);
+      return;
+    }
+    this.death.kill(this.player.rig.position, this.inventory);
+    this.death.respawn(this);
+    this.skills.restore(this.skills.snapshot(), this.death.settings.preserveSkills);
+    this.toast('You died. The world remains. Recover what you dropped.');
   }
 
   exposeDebug() {

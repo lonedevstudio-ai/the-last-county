@@ -12,9 +12,17 @@ export class MainMenu {
 
   ready() {
     this.start.disabled = false;
+    for (const id of ['btn-new', 'btn-continue', 'btn-load']) {
+      const el = document.getElementById(id);
+      if (el) el.disabled = false;
+    }
   }
 
   hide() {
     this.boot.classList.add('hidden');
+  }
+
+  show() {
+    this.boot.classList.remove('hidden');
   }
 }

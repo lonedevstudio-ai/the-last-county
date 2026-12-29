@@ -125,6 +125,13 @@ button:disabled { opacity: 0.5; cursor: default; }
   flex-direction: column;
 }
 
+.pause-panel {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(28rem, calc(100vw - 1.5rem));
+}
+
 .watch-panel {
   position: absolute;
   right: 0.8rem;
