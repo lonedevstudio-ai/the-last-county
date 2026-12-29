@@ -13,7 +13,7 @@ export class Navigation {
   }
 
   clamp(zombie) {
-    const limit = this.village ? 420 : this.limit;
+    const limit = this.village ? 980 : this.limit;
     zombie.x = Math.max(-limit, Math.min(limit, zombie.x));
     zombie.z = Math.max(-limit, Math.min(limit, zombie.z));
   }

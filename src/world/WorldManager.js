@@ -35,22 +35,30 @@ export class WorldManager {
     scene.add(sun);
     this.sun = sun;
     this.chunks.setEnabled(false);
+    this.dayNight.bindLights(hemi, sun);
+    this.loot = null;
+    this.inventory = null;
   }
 
   setMode(mode) {
     this.mode = mode;
-    const village = mode === 'village';
-    this.courtyard.visible = !village;
-    this.chunks.setEnabled(village);
-    this.navigation.village = village;
-    this.scene.fog.near = village ? 40 : 22;
-    this.scene.fog.far = village ? 180 : 78;
+    const open = mode === 'village' || mode === 'county';
+    this.courtyard.visible = !open;
+    this.chunks.setEnabled(open);
+    this.navigation.village = open;
+    this.scene.fog.near = open ? 40 : 22;
+    this.scene.fog.far = open ? 180 : 78;
   }
 
   update(dt, player) {
-    this.weather.update(dt);
     this.dayNight.update(dt);
-    if (this.mode === 'village' && player) {
+    this.weather.update(dt, player);
+    const open = this.mode === 'village' || this.mode === 'county';
+    if (this.scene.fog && this.weather.state !== 'fog' && this.weather.state !== 'storm' && this.weather.state !== 'heavy') {
+      this.scene.fog.near = open ? 40 : 22;
+      this.scene.fog.far = open ? 180 : 78;
+    }
+    if (open && player) {
       this.chunks.update(player.x, player.z);
       for (const door of this.chunks.doors) door.update(dt);
       player.y = terrainHeight(player.x, player.z);
@@ -58,7 +66,7 @@ export class WorldManager {
   }
 
   resolvePlayer(x, z) {
-    if (this.mode !== 'village') return { x, z };
+    if (this.mode !== 'village' && this.mode !== 'county') return { x, z };
     return resolveBuildingCollision(x, z, this.chunks.buildings);
   }
 }

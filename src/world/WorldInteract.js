@@ -45,6 +45,14 @@ export class WorldInteract {
     }
     if (best) {
       const loot = world.containers.search(best);
+      if (world.loot && world.inventory) {
+        const origin = best.mesh.getWorldPosition(this._pos.clone());
+        world.loot.reveal(best, world.inventory, origin);
+        if (world.containers.saved[best.id]) {
+          world.containers.saved[best.id].spawned = true;
+          world.containers.persist();
+        }
+      }
       toast(best.searched ? `Searched: ${loot}` : 'Empty.');
     }
   }

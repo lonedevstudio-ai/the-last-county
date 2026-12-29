@@ -74,7 +74,7 @@ export class Locomotion {
     rig.position.x += dx;
     rig.position.z += dz;
 
-    if (this.world && this.world.mode === 'village') {
+    if (this.world && (this.world.mode === 'village' || this.world.mode === 'county')) {
       const resolved = this.world.resolvePlayer(rig.position.x, rig.position.z);
       rig.position.x = resolved.x;
       rig.position.z = resolved.z;

@@ -2,7 +2,7 @@
 
 Single-player open-world British zombie survival for **Meta Quest 3**, played in the Quest Browser with WebXR, Three.js and plain JavaScript ES modules.
 
-This repository currently contains Phases 1–8: crowd, VR player, zombie gameplay, physical inventory, Harrow End, survival, combat and base building. See `SPEC_COVERAGE.md` for every spec bullet. Later world and persistence phases are still ahead.
+This repository currently contains Phases 1–9: crowd, VR player, zombie gameplay, physical inventory, the 2 km county, survival, combat and base building. See `SPEC_COVERAGE.md` for every spec bullet. Persistence and polish are Phase 10.
 
 **Headset performance has not been verified on a real Quest 3.** Desktop and headless Chromium numbers are not a substitute for standalone headset testing.
 
@@ -66,6 +66,16 @@ Use **Harrow End** in the HUD, or `?autostart=1&mode=village`. Trigger or **R** 
 - Workbench recipes, garden plots, rain barrel, water store, stove, generator, lights and fridge
 
 Quest: grip to grab, second grip for a two-handed weapon, trigger to use the held tool, eat or fire. **B** cycles build pieces. Keyboard remains a desktop fallback.
+
+### Phase 9 — Last County
+
+- Streamed 2 km × 2 km world on 100 m chunks
+- Ashford town, Harrow End and Wold Newton, four farms, three woods and an industrial estate
+- Location loot tables that spawn physical items and remember searched containers
+- Day/night cycle, weather states, rain particles, wristwatch clock
+- Spatial zombie groans and weather cues
+
+Use **Last County** in the HUD, or `?autostart=1&mode=county`.
 
 ### Architecture
 
@@ -198,5 +208,5 @@ A source ZIP is available from GitHub: `https://github.com/lonedevstudio-ai/the-
 6. Survival and medical
 7. Combat — physical melee, firearm, defence and armour
 8. Base building — fortify, construct, craft and farm
-9. Complete initial world
+9. Complete initial world — 2 km county, loot, weather, audio and day/night
 10. Persistence and polish

@@ -69,7 +69,7 @@ export function createBuilding(spec, containers) {
 
   const door = new Door(root, -doorW * 0.5, 0.12, d * 0.5 + 0.02, 0, doorW, doorH);
 
-  const kind = spec.type === 'shop' ? 'shop' : spec.type === 'pub' ? 'pub' : 'residential';
+  const kind = spec.loot || (spec.type === 'shop' ? 'shop' : spec.type === 'pub' ? 'pub' : 'residential');
   containers.add(root, { id: `${spec.id}-cupboard`, kind, x: -w * 0.28, y: 0.7, z: -d * 0.28, w: 0.7, h: 1.1, d: 0.38 });
   containers.add(root, { id: `${spec.id}-drawer`, kind, x: w * 0.26, y: 0.42, z: -d * 0.22, w: 0.55, h: 0.55, d: 0.4, color: 0x4a3a2c });
 
@@ -108,6 +108,28 @@ export function createProp(type, x, z) {
     const seat = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.08, 0.4), MATS.wood);
     seat.position.y = 0.42;
     g.add(seat);
+  } else if (type === 'car') {
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.55, 3.6), new THREE.MeshLambertMaterial({ color: 0x3a4038 }));
+    body.position.y = 0.5;
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.5, 1.6), new THREE.MeshLambertMaterial({ color: 0x2c3330 }));
+    cabin.position.set(0, 0.95, -0.2);
+    g.add(body, cabin);
+  } else if (type === 'hedge') {
+    const bush = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.1, 0.55), new THREE.MeshLambertMaterial({ color: 0x3a4a30 }));
+    bush.position.y = 0.55;
+    g.add(bush);
+  } else if (type === 'fence') {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.9, 0.08), MATS.wood);
+    rail.position.y = 0.5;
+    g.add(rail);
+  } else if (type === 'gate') {
+    const gate = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.15, 0.08), MATS.wood);
+    gate.position.y = 0.58;
+    g.add(gate);
+  } else if (type === 'story') {
+    const bag = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.28, 0.3), new THREE.MeshLambertMaterial({ color: 0x5a5344 }));
+    bag.position.y = 0.16;
+    g.add(bag);
   }
   return g;
 }

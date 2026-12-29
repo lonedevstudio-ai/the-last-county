@@ -82,6 +82,8 @@ export class Game {
     this.grab.armor = this.combat.armor;
     this.locomotion.building = this.building;
     this.inventory.spawnStarterItems();
+    this.world.loot = this.loot;
+    this.world.inventory = this.inventory;
     this.zombies.setCount(40);
     this.locomotion.height = this.calibration.height;
     this.player.applyCalibration(this.calibration);
@@ -107,7 +109,7 @@ export class Game {
     if (params.get('autostart') === '1' || params.has('count') || params.get('mode')) {
       this.start();
       if (params.get('mode') === 'lineup') this.zombies.showLineup();
-      if (params.get('mode') === 'village') this.enterVillage();
+      if (params.get('mode') === 'village' || params.get('mode') === 'county') this.enterVillage();
       if (params.has('count')) this.setCrowd(Number(params.get('count')));
     }
 
@@ -186,13 +188,14 @@ export class Game {
   }
 
   enterVillage() {
-    this.world.setMode('village');
+    this.world.setMode('county');
+    this.world.weather.setState('rain');
     this.building.setCourtyardVisible(false);
     this.player.rig.position.set(0, 0, 8);
     this.locomotion.yaw = Math.PI;
-    this.zombies.setCount(12);
-    this.modeLabel.textContent = 'Harrow End · streamed village';
-    this.toast('Harrow End. Trigger uses tools, doors and containers. Hammer a claimed house to fortify.');
+    this.zombies.setCount(16);
+    this.modeLabel.textContent = 'Last County · Harrow End';
+    this.toast('The county is open. Walk to Ashford, Wold Newton, farms, woods and the industrial estate.');
   }
 
   enterCourtyard() {
@@ -306,7 +309,7 @@ export class Game {
           world: this.world,
           audio: this.audio,
           survival: this.survival,
-          raining: this.world.weather.state === 'rain' || this.world.weather.state === 'heavy'
+          raining: this.world.weather.raining
         });
       }
       if ((this.input.left.trigger > 0.8 || this.input.right.trigger > 0.8) && !this.input.useConsumed) {
@@ -329,9 +332,10 @@ export class Game {
       } else if (presenting) {
         this.watch.setVisible(raised);
       }
-      this.watch.update(this.survival, this.infection, this.injuries);
+      this.watch.update(this.survival, this.infection, this.injuries, this.world.dayNight.clockLabel());
       this.world.update(dt, this.player.rig.position);
-      if (this.world.mode === 'village') {
+      this.audio.updateWorld(dt, this.player.rig.position, this.zombies.zombies, this.world.weather, !!(move && move.moving));
+      if (this.world.mode === 'village' || this.world.mode === 'county') {
         this.world.interact.update(this.input, cam, this.world, (msg) => this.toast(msg));
       }
     } else {
