@@ -57,7 +57,7 @@ export class Game {
     this.infection = new Infection();
     this.medical = new MedicalInteractions(this.injuries, this.infection);
     this.combat = new CombatManager();
-    this.building = new BuildingSystem();
+    this.building = new BuildingSystem(this.scene);
     this.loot = new LootManager();
     this.audio = new AudioManager();
     this.save = new SaveManager();
@@ -269,6 +269,11 @@ export class Game {
       }
       const triggerShot = this.input.keys.has('KeyV') || (this.input.right.trigger > 0.85 && !this.grab.held[1]);
       if (this.input.keys.has('KeyV')) this.input.keys.delete('KeyV');
+      if (this.input.keys.has('KeyP')) {
+        this.input.keys.delete('KeyP');
+        const placed = this.building.tryBarricade(this.inventory, this.player.rig.position.clone().add({ x: 0, y: 1.1, z: -1.1 }), this.locomotion.yaw);
+        this.toast(placed ? 'Barricade placed.' : 'Need a loose plank to barricade.');
+      }
       const hits = this.combat.update(
         dt,
         this.grab,
