@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { MAX_ZOMBIES } from '../config.js';
+import { terrainHeight } from '../world/Noise.js';
 import { APPEARANCES, appearanceByIndex } from './ZombieAppearances.js';
 import { ZombieModel } from './ZombieModel.js';
 import { ZombieLOD } from './ZombieLOD.js';
@@ -13,7 +14,8 @@ import {
   createPose,
   evaluateClip,
   blendPoses,
-  clipDuration
+  clipDuration,
+  rootPitchFor
 } from './ZombieAnimation.js';
 
 function makeZombie(index) {
@@ -24,6 +26,7 @@ function makeZombie(index) {
     y: 0,
     z: 0,
     yaw: 0,
+    rootPitch: 0,
     phase: Math.random() * Math.PI * 2,
     anim: ANIM.idle,
     desiredAnim: ANIM.idle,
@@ -37,7 +40,9 @@ function makeZombie(index) {
     appearanceTiming: 1,
     lastAnimFrame: -1,
     state: 'idle',
-    health: 3
+    health: 3,
+    aimYaw: 0,
+    aimPitch: 0
   };
 }
 
@@ -88,11 +93,16 @@ export class ZombieManager {
         z.homeZ = rec.z;
         z.state = rec.dormant ? 'dormant' : 'wandering';
       }
+      this.placeOnGround(z);
       this.zombies.push(z);
     }
     this.count = n;
     this.lineup = false;
     return n;
+  }
+
+  placeOnGround(z) {
+    z.y = this.worldPop ? terrainHeight(z.x, z.z) : 0;
   }
 
   showLineup() {
@@ -108,6 +118,7 @@ export class ZombieManager {
       z.mode = 'idle';
       z.previewAnim = ANIM.idle;
       z.desiredAnim = ANIM.idle;
+      this.placeOnGround(z);
     }
   }
 
@@ -122,6 +133,20 @@ export class ZombieManager {
   rebuildGrid() {
     this.grid.clear();
     for (const z of this.zombies) this.grid.insert(z, z.x, z.z);
+  }
+
+  aimAt(zombie, view) {
+    const dx = view.x - zombie.x;
+    const dz = view.z - zombie.z;
+    const facing = Math.atan2(dx, dz);
+    let yaw = facing - zombie.yaw;
+    while (yaw > Math.PI) yaw -= Math.PI * 2;
+    while (yaw < -Math.PI) yaw += Math.PI * 2;
+    const dist = Math.hypot(dx, dz) || 1;
+    const pitch = Math.atan2((view.y || 1.6) - (zombie.y + 1.45), dist);
+    zombie.aimYaw = yaw;
+    zombie.aimPitch = pitch;
+    return { yaw, pitch };
   }
 
   update(dt, time, camera, sense = null) {
@@ -158,6 +183,8 @@ export class ZombieManager {
       const stride = this.lod.animStride(dist);
       const geoLod = this.lineup ? 0 : (z.lod ?? 1);
       const aiStride = dist < 15 ? 1 : dist < 40 ? 2 : 4;
+      this.placeOnGround(z);
+      const aim = this.aimAt(z, this.cameraPos);
 
       if (this.animPreview) {
         const clip = ANIM_LIST[this.previewIndex];
@@ -186,12 +213,16 @@ export class ZombieManager {
         z.blend = 0;
       }
 
-      z.animTime += dt;
+      if (z.holdAnimTime == null) z.animTime += dt;
+      else z.animTime = z.holdAnimTime;
       z.blend = Math.min(1, z.blend + dt * 4);
       if (this.frame % stride === 0 || z.lastAnimFrame < 0) {
-        evaluateClip(z.anim, z.animTime + z.phase, appearance, z.poseA);
-        evaluateClip(z.desiredAnim, z.animTime + z.phase, appearance, z.poseB);
+        evaluateClip(z.anim, z.animTime + z.phase, appearance, z.poseA, aim);
+        evaluateClip(z.desiredAnim, z.animTime + z.phase, appearance, z.poseB, aim);
         blendPoses(z.poseA, z.poseB, z.blend, z.pose);
+        const pitchA = rootPitchFor(z.anim, z.animTime, appearance);
+        const pitchB = rootPitchFor(z.desiredAnim, z.animTime, appearance);
+        z.rootPitch = pitchA + (pitchB - pitchA) * z.blend;
         const dur = clipDuration(z.desiredAnim, appearance);
         if (dur > 0 && z.animTime > dur && (z.desiredAnim === ANIM.death || z.desiredAnim === ANIM.knockdown)) {
           z.animTime = dur;
