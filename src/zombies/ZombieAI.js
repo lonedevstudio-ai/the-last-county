@@ -18,8 +18,8 @@ export class ZombieAI {
     this.sounds = [];
   }
 
-  emitSound(x, z, radius) {
-    this.sounds.push({ x, z, radius, life: 0.45 });
+  emitSound(x, z, radius, life = 0.45) {
+    this.sounds.push({ x, z, radius, life });
   }
 
   decaySounds(dt) {
@@ -78,6 +78,11 @@ export class ZombieAI {
     zombie.stateTime += dt;
     const appearance = appearanceByIndex(zombie.appearance);
 
+    if (zombie.grappling) {
+      zombie.desiredAnim = zombie.attackSide === 'left' ? ANIM.leftSwipe : ANIM.rightSwipe;
+      zombie.yaw = Math.atan2(sense.x - zombie.x, sense.z - zombie.z);
+      return null;
+    }
     if (zombie.state === 'staggered') {
       zombie.desiredAnim = ANIM.stagger;
       if (zombie.stateTime > 0.55) this.setState(zombie, 'pursuing');
@@ -135,7 +140,14 @@ export class ZombieAI {
     if (seen) {
       this.setState(zombie, 'pursuing');
       zombie.desiredAnim = ANIM.fastShamble;
-      this.navigation.steerToward(zombie, sense.x, sense.z, 0.95 * zombie.appearanceTiming, dt);
+      const tx = zombie.surroundX ?? sense.x;
+      const tz = zombie.surroundZ ?? sense.z;
+      const slotDist = Math.hypot(tx - zombie.x, tz - zombie.z);
+      if (zombie.surroundX != null && slotDist > 0.45 && dist > 1.7) {
+        this.navigation.steerToward(zombie, tx, tz, 0.95 * zombie.appearanceTiming, dt);
+      } else {
+        this.navigation.steerToward(zombie, sense.x, sense.z, 0.95 * zombie.appearanceTiming, dt);
+      }
       return null;
     }
 
@@ -209,16 +221,26 @@ export class ZombieAI {
     return best;
   }
 
-  react(zombie, force = 1) {
+  react(zombie, force = 1, extra = {}) {
     if (zombie.state === 'dead') return;
     zombie.health -= force;
+    zombie.grappling = false;
+    const dirX = extra.dirX || 0;
+    const dirZ = extra.dirZ || 0;
+    const len = Math.hypot(dirX, dirZ);
+    if (len > 0.05) {
+      const push = extra.push ? 0.28 : extra.zone === 'head' ? 0.22 : 0.14;
+      zombie.x += (dirX / len) * push;
+      zombie.z += (dirZ / len) * push;
+      zombie.yaw = Math.atan2(-dirX, -dirZ);
+    }
     if (zombie.health <= 0) {
       this.setState(zombie, 'dead');
       zombie.desiredAnim = ANIM.death;
       zombie.animTime = 0;
       return;
     }
-    if (force >= 2) {
+    if (force >= 2 || extra.zone === 'legs') {
       this.setState(zombie, 'knockedDown');
       zombie.desiredAnim = ANIM.knockdown;
     } else {

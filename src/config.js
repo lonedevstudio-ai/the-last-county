@@ -54,6 +54,13 @@ export const STAMINA = {
   minToSprint: 0.08
 };
 
+export const COMBAT = {
+  gunshotRadius: 92,
+  meleeRadius: 9,
+  stabSpeed: 1.55,
+  grappleBite: 2.15
+};
+
 export const COURTYARD = {
   size: 42,
   wallHeight: 3.4

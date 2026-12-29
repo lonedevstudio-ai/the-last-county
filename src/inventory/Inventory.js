@@ -36,6 +36,7 @@ export class Inventory {
       ['axe', -1.4, 0.05, 4.1],
       ['pan', 0.2, 0.05, 3.6],
       ['pistol', 1.0, 0.08, 3.5],
+      ['knife', 0.85, 0.04, 3.55],
       ['magazine', 1.15, 0.05, 3.45],
       ['ammo', 1.28, 0.04, 3.4],
       ['saw', -0.3, 0.05, 3.4],
@@ -101,6 +102,10 @@ export class Inventory {
       return true;
     }
     if (this.backpack.tryStore(item)) {
+      this.save();
+      return true;
+    }
+    if (this.holsters && this.holsters.tryStow(item, this.slots)) {
       this.save();
       return true;
     }

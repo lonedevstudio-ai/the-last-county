@@ -1,22 +1,28 @@
-/** Velocity melee with mass, two-hand grip, blocking and empty-hand push. */
+import * as THREE from 'three';
+
+/** Velocity melee with mass, two-hand grip, blocking, shove and stamina. */
 export class Melee {
   constructor() {
     this.cooldown = 0;
     this.weapons = {
-      plank: { damage: 1, reach: 1.35, wear: 0.08, twoHand: true, mass: 1.6, block: 0.45 },
-      brick: { damage: 1, reach: 0.9, wear: 0.12, twoHand: false, mass: 2.4, block: 0.2 },
-      bottle: { damage: 1, reach: 0.85, wear: 0.2, twoHand: false, mass: 0.6, block: 0.1 },
-      crate: { damage: 2, reach: 1.1, wear: 0.1, twoHand: true, mass: 4.2, block: 0.35 },
-      timber: { damage: 2, reach: 1.4, wear: 0.07, twoHand: true, mass: 3.4, block: 0.4 },
-      bat: { damage: 2, reach: 1.45, wear: 0.05, twoHand: true, mass: 1.1, block: 0.55 },
-      hammer: { damage: 2, reach: 1.15, wear: 0.06, twoHand: false, mass: 0.9, block: 0.3 },
-      pipe: { damage: 2, reach: 1.3, wear: 0.05, twoHand: true, mass: 1.4, block: 0.5 },
-      crowbar: { damage: 2, reach: 1.2, wear: 0.04, twoHand: false, mass: 1.3, block: 0.4 },
-      shovel: { damage: 2, reach: 1.5, wear: 0.06, twoHand: true, mass: 1.8, block: 0.5 },
-      axe: { damage: 2, reach: 1.25, wear: 0.05, twoHand: true, mass: 1.6, block: 0.45 },
-      pan: { damage: 1, reach: 0.95, wear: 0.07, twoHand: false, mass: 1.0, block: 0.5 },
-      saw: { damage: 1, reach: 1.05, wear: 0.1, twoHand: false, mass: 0.7, block: 0.15 }
+      plank: { damage: 1, reach: 1.35, wear: 0.08, twoHand: true, mass: 1.6, block: 0.45, blunt: true },
+      brick: { damage: 1, reach: 0.9, wear: 0.12, twoHand: false, mass: 2.4, block: 0.2, blunt: true },
+      bottle: { damage: 1, reach: 0.85, wear: 0.2, twoHand: false, mass: 0.6, block: 0.1, blunt: true },
+      crate: { damage: 2, reach: 1.1, wear: 0.1, twoHand: true, mass: 4.2, block: 0.35, blunt: true },
+      timber: { damage: 2, reach: 1.4, wear: 0.07, twoHand: true, mass: 3.4, block: 0.4, blunt: true },
+      bat: { damage: 2, reach: 1.45, wear: 0.05, twoHand: true, mass: 1.1, block: 0.55, blunt: true },
+      hammer: { damage: 2, reach: 1.15, wear: 0.06, twoHand: false, mass: 0.9, block: 0.3, blunt: true },
+      pipe: { damage: 2, reach: 1.3, wear: 0.05, twoHand: true, mass: 1.4, block: 0.5, blunt: true },
+      crowbar: { damage: 2, reach: 1.2, wear: 0.04, twoHand: false, mass: 1.3, block: 0.4, blunt: true, stab: true },
+      shovel: { damage: 2, reach: 1.5, wear: 0.06, twoHand: true, mass: 1.8, block: 0.5, blunt: true },
+      axe: { damage: 2, reach: 1.25, wear: 0.05, twoHand: true, mass: 1.6, block: 0.45, blunt: true, stab: true },
+      pan: { damage: 1, reach: 0.95, wear: 0.07, twoHand: false, mass: 1.0, block: 0.5, blunt: true },
+      saw: { damage: 1, reach: 1.05, wear: 0.1, twoHand: false, mass: 0.7, block: 0.15, blunt: true },
+      knife: { damage: 2, reach: 0.72, wear: 0.04, twoHand: false, mass: 0.28, block: 0.12, blunt: false, stab: true },
+      screwdriver: { damage: 1, reach: 0.7, wear: 0.08, twoHand: false, mass: 0.3, block: 0.08, blunt: false, stab: true }
     };
+    this._tip = new THREE.Vector3();
+    this._axis = new THREE.Vector3();
   }
 
   update(dt) {
@@ -24,7 +30,7 @@ export class Melee {
   }
 
   profile(item) {
-    return this.weapons[item?.type] || { damage: 1, reach: 0.8, wear: 0.15, twoHand: false, mass: item?.mass || 1, block: 0.15 };
+    return this.weapons[item?.type] || { damage: 1, reach: 0.8, wear: 0.15, twoHand: false, mass: item?.mass || 1, block: 0.15, blunt: true };
   }
 
   isBlocking(heldMesh, eyeY, playerPos) {
@@ -43,42 +49,56 @@ export class Melee {
     return Math.hypot(handPos.x - playerPos.x, handPos.z - playerPos.z) < 0.55;
   }
 
+  swingCost(weapon, speed, twoHanded) {
+    return (0.035 + weapon.mass * 0.028) * Math.min(1.8, speed / 2.4) * (twoHanded ? 1.28 : 1);
+  }
+
   tryPush(handPos, handVel, zombies, react) {
     if (this.cooldown > 0 || handVel.length() < 1.7) return null;
     for (const z of zombies) {
       if (z.state === 'dead') continue;
       const d = Math.hypot(z.x - handPos.x, z.z - handPos.z);
       if (d < 0.9 && Math.abs((z.y || 0) + 1.15 - handPos.y) < 0.85) {
-        react(z, handVel.length() > 2.8 ? 2 : 1);
+        const force = handVel.length() > 2.8 ? 2 : 1;
+        react(z, force, { zone: 'body', dirX: handVel.x, dirZ: handVel.z, push: true });
         this.cooldown = 0.38;
-        return { push: true, zombie: z, force: handVel.length() > 2.8 ? 2 : 1 };
+        return { push: true, zombie: z, force };
       }
     }
     return null;
   }
 
-  tryHit(heldMesh, handVel, zombies, react, twoHanded = false) {
+  tryHit(heldMesh, handVel, zombies, react, twoHanded = false, stamina = 1) {
     if (!heldMesh || this.cooldown > 0) return null;
-    if (heldMesh.userData.item?.broken) return null;
+    if (heldMesh.userData.item?.broken || heldMesh.userData.embedded) return null;
     const item = heldMesh.userData.item;
     const weapon = this.profile(item);
     const speed = handVel.length();
-    if (speed < 1.35) return null;
-    const energy = speed * weapon.mass * (twoHanded ? 1.4 : 1);
+    const minSpeed = stamina < 0.12 ? 2.1 : 1.35;
+    if (speed < minSpeed) return null;
+    const staminaScale = 0.35 + 0.65 * Math.max(0, Math.min(1, stamina));
+    const energy = speed * weapon.mass * (twoHanded ? 1.45 : 1) * staminaScale * (heldMesh.userData.combatScale || 1);
+    this.tipPosition(heldMesh, weapon, this._tip);
     let best = null;
     let bestD = weapon.reach + (twoHanded ? 0.18 : 0);
+    let hitY = this._tip.y;
     for (const z of zombies) {
       if (z.state === 'dead') continue;
-      const d = Math.hypot(z.x - heldMesh.position.x, z.z - heldMesh.position.z);
-      const dy = Math.abs(heldMesh.position.y - ((z.y || 0) + 1.15));
-      if (d < bestD && dy < 1.15) {
+      const d = Math.hypot(z.x - this._tip.x, z.z - this._tip.z);
+      const dy = Math.abs(this._tip.y - ((z.y || 0) + 1.15));
+      if (d < bestD && dy < 1.2) {
         best = z;
         bestD = d;
+        hitY = this._tip.y;
       }
     }
     if (!best) return null;
-    const force = (energy > 4.6 || weapon.damage > 1 || twoHanded ? 2 : 1) * (heldMesh.userData.combatScale || 1);
-    react(best, force);
+    const zone = hitY - (best.y || 0) > 1.42 ? 'head' : hitY - (best.y || 0) < 0.55 ? 'legs' : 'body';
+    let force = energy > 4.6 || weapon.damage > 1 || twoHanded ? 2 : 1;
+    if (zone === 'head' && energy > 3.4) force = Math.max(force, 2);
+    if (zone === 'head' && (weapon.stab || energy > 6.2)) force = 3;
+    if (stamina < 0.15) force = Math.min(force, 1);
+    react(best, force, { zone, dirX: handVel.x, dirZ: handVel.z, twoHanded });
     this.cooldown = twoHanded ? 0.4 : 0.3;
     if (item) {
       item.durability = (item.durability ?? 1) - weapon.wear * (twoHanded ? 0.75 : 1) * Math.min(1.6, energy / 4);
@@ -88,6 +108,11 @@ export class Melee {
         heldMesh.material.color.set(0x3a332c);
       }
     }
-    return { zombie: best, force, speed, energy, twoHanded };
+    return { zombie: best, force, speed, energy, twoHanded, zone, staminaCost: this.swingCost(weapon, speed, twoHanded) };
+  }
+
+  tipPosition(mesh, weapon, out) {
+    this._axis.set(0, 0, -1).applyQuaternion(mesh.quaternion);
+    return out.copy(mesh.position).addScaledVector(this._axis, Math.min(0.42, weapon.reach * 0.28));
   }
 }
