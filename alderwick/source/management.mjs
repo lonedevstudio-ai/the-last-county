@@ -50,6 +50,7 @@ import {
 const priorities = ['', 'Low', 'Normal', 'Essential']
 const cycle = (v, arr) => arr[(arr.indexOf(v) + 1) % arr.length]
 const progress = (j) =>
+  (j.evacuated && 'Work paused · ' + Math.floor((100 * j.done) / j.total) + '% saved') ||
   j.stalled ||
   (!j.arrived
     ? 'Travelling'
@@ -130,8 +131,11 @@ export function management(refresh, select, go, send) {
         .map((k) => names[k])
         .join(', ') || 'Field workers on call'
     const assignment = (i) => (s.crew[i].home < 0 ? 'Field crew' : here(s.crew[i].home))
-    const work = (i) =>
-      s.care[i] ? health(i) : s.jobs[i] ? s.jobs[i].label + ' · ' + here(s.jobs[i].id) : 'Available'
+    const work = (i) => {
+      const j = s.jobs[i]
+      const name = s.care[i] ? health(i) : j ? j.label + ' · ' + here(j.cargo ? j.to : j.id) : 'Available'
+      return [s.crew[i].intent, name].filter(Boolean).join(' · ')
+    }
     const member = (i) =>
       link(
         names[i] +
@@ -406,7 +410,9 @@ export function management(refresh, select, go, send) {
           '\n' +
           assignment(i) +
           ' · ' +
-          work(i)
+          work(i) +
+          '\nKnown bases · ' +
+          (c.known?.map((k) => k + 1).join(', ') || 'None seen yet')
         if (s.hp[i]) {
           link('Skills', 'skills', 'Work earns XP · training at Barracks', { who: i })
           if (s.jobs[i] && s.jobs[i].op !== 'standby')
@@ -760,13 +766,13 @@ export function management(refresh, select, go, send) {
         break
       case 'routes':
         h = 'Logistics'
-        desc = 'Supplies move by road. A loaded runner finishes the delivery even if the route closes.'
+        desc = 'Runners detour around threats and keep their cargo while they shelter.'
         link('New route', 'route', 'Transfer once or maintain stock', route(id), 'primary')
         if (s.drops.length) link('Dropped cargo', 'drops', s.drops.length + ' loads')
         for (const [k, t] of s.jobs.entries())
           if (t?.op === 'trade' && (id < 0 || t.id === id || t.to === id))
             link(
-              names[k] + ' · ' + t.label,
+              names[k] + ' · ' + (s.crew[k].intent || t.label),
               'person',
               t.id + 1 + ' → ' + (t.to + 1) + ' · ' + (t.cargo || t.planned || 0) + ' ' + t.good,
               { who: k },

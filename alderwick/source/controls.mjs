@@ -158,7 +158,7 @@ export function controllers(scene, camera, renderer, board, grab, index, bell, u
           }
         }
         h.cursor.material.color.setHex(slot.held ? 0x49ffd8 : 0xffbf63)
-        h.cursor.visible = true
+        h.cursor.visible = slot.held
       }
     ui.frame(hands, view, frame, space, grab.count, now, index)
   }

@@ -1,14 +1,13 @@
 import * as T from './three.mjs'
 import { fingerLaser } from './laser.mjs'
+import { holo } from './hologram.mjs'
 import { drawReadout } from './readout.mjs'
 export function immersive(scene, board, get, act) {
   const v = () => new T.Vector3(),
-    pt = v(),
     p = v(),
     right = v(),
     eye = v(),
-    rot = new T.Quaternion(),
-    ray = new T.Raycaster()
+    rot = new T.Quaternion()
   function screen(w, h, size) {
     const c = document.createElement('canvas')
     c.width = c.height = size
@@ -28,6 +27,39 @@ export function immersive(scene, board, get, act) {
   const [panel, c, tex] = screen(0.4, 0.4, 1024),
     [readout, reference, refTex] = screen(0.426, 0.426, 1024),
     [face, ctx, ft] = screen(0.054, 0.054, 256)
+  // A separate presentation transform leaves the user's map pose and scale intact.
+  const stage = new T.Group()
+  stage.name = 'Map clearance'
+  scene.add(stage)
+  stage.add(board.root)
+  panel.name = 'Alderwick hologram'
+  panel.material.toneMapped = false
+  panel.material.depthTest = false
+  panel.material.forceSinglePass = true
+  panel.userData.height = 1024
+  const rail = new T.BufferGeometry().setFromPoints([
+    v().set(-0.204, 0.16, -0.008),
+    v().set(-0.204, -0.202, -0.008),
+    v().set(-0.204, -0.202, -0.008),
+    v().set(0.15, -0.202, -0.008),
+    v().set(0.204, -0.16, -0.008),
+    v().set(0.204, 0.202, -0.008),
+    v().set(0.204, 0.202, -0.008),
+    v().set(-0.15, 0.202, -0.008),
+  ])
+  const edge = new T.LineSegments(
+    rail,
+    new T.LineBasicMaterial({
+      color: 0x69fcff,
+      transparent: true,
+      opacity: 0.65,
+      depthWrite: false,
+      depthTest: false,
+      toneMapped: false,
+    }),
+  )
+  edge.renderOrder = 109
+  panel.add(edge)
   readout.name = 'Alignment reference'
   const sheet = refTex.image
   sheet.id = 'alignment'
@@ -52,27 +84,21 @@ export function immersive(scene, board, get, act) {
   }
   box(caseObj, 0.061, 0.061, 0.013, 0, 0, 0, 0x536376)
   box(mount, 0.046, 0.078, 0.036, 0, 0, 0, 0x273541)
-  const dots = [0, 1].map(() => {
-    const m = new T.Mesh(new T.SphereGeometry(0.004), new T.MeshBasicMaterial({ color: 0x61ffdd }))
-    m.renderOrder = 115
-    m.material.transparent = true
-    m.material.depthWrite = false
-    scene.add(m)
-    return m
-  })
   let place = true,
     rects = [],
     last = '',
-    blocked = 0,
-    seen = [false, false]
-  const lastBuildingVertex = board.buildings.at(-1).end
-  const buildingFace = (t) =>
-    t.mesh === board.town && t.vertex >= board.firstBuilding && t.vertex < lastBuildingVertex
+    placedMode = ''
+  const handsState = lasers.map(() => ({ seen: false, id: -1, since: 0, skip: -1 }))
   function hidePointers() {
     board.clearHover()
-    for (let i = 0; i < 2; i++) {
-      dots[i].visible = false
-      lasers[i].hide()
+    for (const laser of lasers) laser.hide()
+  }
+  function releasePointers() {
+    hidePointers()
+    for (const st of handsState) {
+      st.seen = true
+      if (st.id >= 0) st.skip = st.id
+      st.id = -1
     }
   }
   function draw(h, d, list, f) {
@@ -83,45 +109,53 @@ export function immersive(scene, board, get, act) {
       sheet.hidden = false
     }
     if (!g.xr) return
-    c.clearRect(0, 0, 1024, 1024)
-    c.fillStyle = 'rgba(6,26,32,.96)'
-    c.fillRect(0, 0, 1024, 1024)
-    c.strokeStyle = '#53f4d8'
-    c.lineWidth = 6
-    c.strokeRect(5, 5, 1014, 1014)
-    function text(t, x, y, font, col, max = 944) {
-      c.font = font + 'px sans-serif'
-      c.fillStyle = col
-      c.fillText(t, x, y, max)
-    }
-    text(h, 40, 72, 'bold 52', '#ffca79')
-    let y = 88
-    for (const line of d.split('\n')) {
-      text(line, 40, (y += 37), 30, '#d4fffc')
-    }
-    y += 18
-    const dy = Math.min(123, (965 - y) / list.length)
-    rects = list.map(({ label, sub, style }, i) => {
-      const top = y + i * dy
-      c.fillStyle = style === 'primary' ? '#20645d' : '#15393e'
-      c.fillRect(33, top, 958, dy - 8)
-      if (style.startsWith('hp')) {
-        c.fillStyle = '#268d72'
-        c.fillRect(33, top, (958 * Number(style.slice(2))) / 100, dy - 8)
-      }
-      text(label, 55, top + dy * 0.5 + (sub ? -3 : 8), 'bold 35', style === 'danger' ? '#ffa083' : '#74ffe6')
-      if (sub) text(sub, 55, top + dy * 0.5 + 28, 26, '#e4eeef', 914)
-      return [top, top + dy - 8]
-    })
-    text(f, 40, 998, 26, '#ffcb84')
+    const layout = holo(c, g, h, d, list, f)
+    rects = layout.rects
+    panel.userData.height = layout.height
+    panel.userData.rects = rects
+    // Crop unused glass without stretching short lists or moving hitboxes.
+    panel.scale.y = layout.height / 1024
+    tex.repeat.y = panel.scale.y
+    tex.offset.y = 1 - panel.scale.y
     tex.needsUpdate = true
   }
-  function reset() {
-    place = true
-    blocked = performance.now() + 270
+  function reset(recenter = false) {
+    if (!get().mode) stage.position.y = 0
+    if (recenter || !panel.visible || !get().mode || !!get().setup !== readout.visible) place = true
     sheet.hidden = true
-    readout.visible = false
-    hidePointers()
+    releasePointers()
+  }
+  function positionPanel(g, view, index) {
+    const kind = g.setup ? 'setup' : g.id >= 0 ? 'building' : 'general'
+    if (place || placedMode !== kind) {
+      placedMode = kind
+      p.set(0, 0, -1).applyQuaternion(rot.copy(view.transform.orientation))
+      p.y = 0
+      if (p.lengthSq() < 0.0001) p.set(0, 0, -1)
+      p.normalize()
+      panel.position.copy(eye).addScaledVector(p, 0.565)
+      panel.position.y += g.setup ? -0.054 : 0.008
+      if (g.setup) {
+        right.set(-p.z, 0, p.x)
+        readout.position.copy(panel.position).addScaledVector(right, 0.222)
+        panel.position.addScaledVector(right, -0.208)
+        readout.lookAt(eye)
+      }
+      panel.up.set(0, 1, 0)
+      panel.lookAt(eye)
+      place = false
+    }
+    panel.updateMatrixWorld()
+    // Clear the highest transformed point of the whole table, including a
+    // tilted, zoomed or raised chapel. Never anchor glass to a roof.
+    if (!g.setup && g.live) {
+      board.root.updateMatrix()
+      const m = board.root.matrix.elements,
+        { min, max } = index.bounds
+      const upper = (i, key) => m[i] * (m[i] > 0 ? max[key] : min[key])
+      const top = m[13] + upper(1, 'x') + upper(5, 'y') + upper(9, 'z')
+      stage.position.y = Math.min(0, panel.position.y - 0.2 * panel.scale.y - 0.04 - top)
+    } else stage.position.y = 0
   }
   function frame(hands, view, frame, space, count, now, index) {
     hidePointers()
@@ -160,140 +194,86 @@ export function immersive(scene, board, get, act) {
     mount.updateWorldMatrix(true, true)
     readout.visible = !!g.setup
     panel.visible = !!g.mode
-    if (panel.visible && place) {
-      p.set(0, 0, -1).applyQuaternion(rot.copy(view.transform.orientation))
-      p.y = 0
-      if (p.lengthSq() < 0.0001) p.set(0, 0, -1)
-      p.normalize()
-      panel.position.copy(eye).addScaledVector(p, g.setup ? 0.565 : 0.49)
-      panel.position.y -= 0.075
-      if (g.setup) {
-        right.set(-p.z, 0, p.x)
-        readout.position.copy(panel.position).addScaledVector(right, 0.209)
-        panel.position.addScaledVector(right, -0.208)
-        readout.lookAt(eye)
-      } else if (g.id >= 0) {
-        const b = board.buildings[g.id]
-        panel.position.copy(
-          board.root.localToWorld(pt.set((b.x - 96) * 0.003, (64 - b.y) * 0.003, b.height * 0.003)),
-        )
-        // Lift along the viewer's screen, so a steep downward view doesn't
-        // put the lower half of the panel in front of the selected roof.
-        p.subVectors(eye, panel.position).normalize()
-        right.set(0, 1, 0).applyQuaternion(rot).projectOnPlane(p)
-        if (right.lengthSq() < 0.001) right.set(0, 1, 0).projectOnPlane(p)
-        right.normalize()
-        panel.position.addScaledVector(right, 0.23)
-        panel.up.copy(right)
-        panel.lookAt(pt.copy(panel.position).add(p))
-      }
-      if (g.setup || g.id < 0) {
-        panel.up.set(0, 1, 0)
-        panel.lookAt(eye)
-      }
-      place = false
+    if (panel.visible) positionPanel(g, view, index)
+    else {
+      stage.position.y = 0
+      place = true
     }
-    panel.updateMatrixWorld()
+    let chosen = -1,
+      priority = 0
     for (let k = 0; k < 2; k++) {
       const a = hands[k],
-        dot = dots[k]
-      dot.visible = false
-      if (!a.tracked || count) {
-        seen[k] = false
+        st = handsState[k],
+        laser = lasers[k]
+      if (!a.tracked || count || (!panel.visible && !g.live)) {
+        st.id = -1
+        st.seen = true
         continue
       }
       const preview = g.mode === 'laser' && g.setup?.side === k
-      if (a.aiming || preview) {
-        const target = lasers[k].point(a.hand, g.setup?.lasers[k] || g.lasers?.[k], index, rects, preview)
-        if (!panel.visible && g.live && target >= 0) board.hover(k, target)
-        // A click is a new trigger press only. Do not let a held trigger
-        // leak through a building into the action menu or a nearby touch.
-        seen[k] = true
-        if (target >= 0 && a.click && performance.now() > blocked) {
-          blocked = performance.now() + 270
-          if (panel.visible) act.choose(target)
-          else if (g.live) act.select(target)
-          return
-        }
-        continue
-      }
-      if (a.grip > 0.32) {
-        seen[k] = false
-        continue
-      }
-      a.hand.indexTip(pt)
-      let touched = false
+      const aimSpace = a.source.targetRaySpace
+      const pose = aimSpace ? frame.getPose(aimSpace, space)?.transform : null
+      const { target, touch, near } = laser.point(
+        a.hand,
+        g.setup?.lasers[k] || g.lasers?.[k],
+        pose,
+        index,
+        rects,
+        preview,
+        eye,
+        a.grip < 0.32,
+      )
+      const tapped = touch && !st.seen && !a.trigger
+      if (!near) st.seen = false
+      else if (touch) st.seen = true
       if (panel.visible) {
-        panel.worldToLocal(p.copy(pt))
-        touched = Math.abs(p.x) < 0.2 && Math.abs(p.y) < 0.2 && Math.abs(p.z) < 0.014
-        if (!touched && a.source.targetRaySpace) {
-          const t = frame.getPose(a.source.targetRaySpace, space)?.transform
-          if (t) {
-            ray.ray.origin.copy(t.position)
-            ray.ray.direction.set(0, 0, -1).applyQuaternion(rot.copy(t.orientation))
-            const hit = ray.intersectObject(panel, false)[0]
-            if (hit) {
-              dot.visible = true
-              dot.position.copy(hit.point)
-              panel.worldToLocal(p.copy(hit.point))
-            }
-          }
+        st.id = -1
+        const rank = a.click ? 3 : tapped ? 2 : 0
+        if (target >= 0 && rank > priority) {
+          chosen = target
+          priority = rank
         }
-        if (((touched && !seen[k]) || (dot.visible && a.click)) && performance.now() > blocked) {
-          const y = (0.5 - p.y / 0.4) * 1024,
-            idx = rects.findIndex(([a, b]) => y >= a && y <= b)
-          if (idx >= 0) {
-            seen[k] = true
-            blocked = performance.now() + 270
-            act.choose(idx)
-            return
-          }
-        }
-      } else if (g.live) {
-        // Use the real 3D surface for both proximity feedback and touch.
-        // Limit reach on a zoomed-out map to avoid touching adjacent houses.
-        const scale = board.root.scale.x
-        const face = index.closest(pt, Math.min(0.022, 0.018 * scale), p, buildingFace)
-        if (face) {
-          const b = board.buildingAt(face.vertex)
-          board.hover(k, b.id)
-          touched = p.distanceTo(pt) < Math.min(0.007, 0.006 * scale)
-          if (((touched && !seen[k]) || a.click) && performance.now() > blocked) {
-            seen[k] = true
-            act.select(b.id)
-            return
-          }
-        } else if (
-          (a.click || a.trigger || a.source.gamepad.buttons[0]?.touched) &&
-          a.source.targetRaySpace
-        ) {
-          const t = frame.getPose(a.source.targetRaySpace, space)?.transform
-          if (t) {
-            ray.ray.origin.copy(t.position)
-            ray.ray.direction.set(0, 0, -1).applyQuaternion(rot.copy(t.orientation))
-            const hit = index.trace(ray.ray, p)
-            if (hit && buildingFace(hit)) {
-              const b = board.buildingAt(hit.vertex)
-              board.hover(k, b.id)
-              if (a.click && performance.now() > blocked) {
-                act.select(b.id)
-                return
-              }
-            }
-          }
-        }
+        continue
       }
-      seen[k] = touched
+      if (target !== st.id) {
+        st.id = target
+        st.since = now
+        if (target !== st.skip) st.skip = -1
+      }
+      if (target < 0) {
+        st.skip = -1
+        continue
+      }
+      board.hover(k, target)
+      // Dwell opens a site only. Jobs always need a deliberate press.
+      if (a.trigger || (a.grip > 0.32 && !a.aiming)) st.since = now
+      const dwell = g.dwell !== false && target !== st.skip && (a.grip <= 0.32 || a.aiming) && !a.trigger
+      const fraction = dwell ? (now - st.since) / 600 : 0
+      laser.progress(fraction)
+      const rank = a.click ? 3 : tapped ? 2 : fraction >= 1 ? 1 : 0
+      if (rank > priority) {
+        chosen = target
+        priority = rank
+      }
+    }
+    if (chosen >= 0) {
+      for (const st of handsState) {
+        if (!panel.visible) st.skip = st.id
+        st.seen = true
+      }
+      if (panel.visible) act.choose(chosen)
+      else act.select(chosen)
     }
   }
   return {
     reset,
     draw,
     frame,
-    hidePointers,
+    hidePointers: releasePointers,
     clear() {
-      panel.visible = false
-      reset()
+      panel.visible = readout.visible = false
+      stage.position.y = 0
+      reset(true)
     },
   }
 }

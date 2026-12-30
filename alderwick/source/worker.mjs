@@ -1,6 +1,7 @@
 import { initialise, evolve, populationTick } from './chronicle.mjs'
-import { VillageSim, paths } from './sim.mjs'
-import { nodes, edges, exits, SURVIVORS, ZOMBIES, randomSeed } from './layout.mjs'
+import { behaviour } from './behaviour.mjs'
+import { VillageSim } from './sim.mjs'
+import { nodes, edges, SURVIVORS, ZOMBIES, randomSeed } from './layout.mjs'
 import {
   daytime,
   legacyOffset,
@@ -19,6 +20,7 @@ import {
 import { migrate, totals, credit, skill, protectedSite } from './rules.mjs'
 import { settlement, workPoint } from './town.mjs'
 let town,
+  ai,
   sim,
   s,
   B,
@@ -88,6 +90,7 @@ function start(d) {
   }
   migrate(s)
   initialise(s, sim, d.settings)
+  ai = behaviour(sim, s, B, d.trees, road)
   town = settlement(s, B, sim, near, { note, release, path, road })
   town.utilities(false)
   s.limit = populationLimit(s.level, sim.tick, s.clockOffset)
@@ -107,38 +110,13 @@ function release(i) {
   if (s.care[i]?.pos) {
     a.busy = true
     a.safe = !!s.care[i].arrived
-  } else sim.data.set(r.q, i * 9)
+  }
+  a.travel = null
+  a.patrol = null
+  s.crew[i].intent = ''
 }
 function path(j, who, id, point) {
-  const b = point ? { x: point[0], y: point[1] } : B[id],
-    r = road([b.x, b.y])
-  const start = road([sim.data[who * 9], sim.data[who * 9 + 1]])
-  const route = [start.q]
-  let from,
-    to,
-    score = Infinity
-  for (let u of [start.a, start.b])
-    for (let v of [r.a, r.b]) {
-      const cost = dist(start.q, nodes[u]) + paths[u][v] + dist(nodes[v], r.q)
-      if (cost < score) {
-        score = cost
-        from = u
-        to = v
-      }
-    }
-  if (start.a !== r.a || start.b !== r.b) {
-    route.push(nodes[from])
-    while (from !== to) {
-      from = exits[from].find(
-        (n) => Math.abs(paths[from][to] - paths[n][to] - dist(nodes[from], nodes[n])) < 0.001,
-      )
-      route.push(nodes[from])
-    }
-  }
-  route.push(r.q)
-  const f = Math.min(0.85, (b.h / 2 + 1) / Math.max(1, dist([b.x, b.y], r.q)))
-  route.push(point || [b.x + (r.q[0] - b.x) * f, b.y + (r.q[1] - b.y) * f])
-  Object.assign(j, { route, pos: [sim.data[who * 9], sim.data[who * 9 + 1]] })
+  ai.path(j, who, id, point)
 }
 function recover(drop) {
   if (!drop || drop.assigned != null) return
@@ -350,7 +328,8 @@ function work() {
     for (let i = 0; i < sim.people; i++) {
       const h = sim.agents[i],
         r = Math.hypot(x - d[9 * i], y - d[9 * i + 1])
-      if (h.safe || !s.hp[i]) continue
+      // Even the longest upgraded guard shot is limited to 23 metres.
+      if (h.safe || !s.hp[i] || r >= 24 || !sim.sight(x, y, d[9 * i], d[9 * i + 1])) continue
       const site = nearby[i],
         gear = site?.local || {}
       const bonus = gear.EliteGear
@@ -408,18 +387,7 @@ function work() {
     if (care) {
       const k = i * 9
       if (!care.route) {
-        let best = Infinity
-        s.sites.forEach((site, id) => {
-          if (site.owned) {
-            const l =
-              Math.hypot(B[id].x - d[k], B[id].y - d[k + 1]) -
-              (site.sector === 2 && protectedSite(site) && !site.off ? 300 : 0)
-            if (l < best) {
-              care.id = id
-              best = l
-            }
-          }
-        })
+        care.id = ai.medical(i)
         if (care.id !== undefined) {
           path(care, i, care.id)
           agent.busy = true
@@ -428,18 +396,7 @@ function work() {
         }
       }
       if (care.route) {
-        if (care.route.length) {
-          const p = care.pos,
-            q = care.route[0],
-            f = Math.min(1, (s.hp[i] ? 0.51 : 0.29) / Math.max(0.001, dist(p, q)))
-          d[k + 2] = q[0] - p[0]
-          d[k + 3] = q[1] - p[1]
-          p[0] += f * d[k + 2]
-          p[1] += f * d[k + 3]
-          d.set(p, k)
-          if (f === 1) care.route.shift()
-          return
-        }
+        if (ai.walk(i, care, 0.51)) return
         agent.safe = true
         d.set(care.pos, k)
         d.fill(0, k + 2, k + 5)
@@ -519,34 +476,19 @@ function work() {
       }
     }
 
-    if (!j) return
-    const a = sim.agents[i],
-      b = B[j.id],
-      site = s.sites[j.id],
-      k = i * 9
-
-    if (j.route.length) {
-      const p = j.pos,
-        q = j.route[0],
-        l = dist(p, q),
-        f = Math.min(
-          1,
-          ((a.hurt > t ? 0.21 : 0.48) *
-            (j.op === 'trade'
-              ? (j.motor ? 2 : 1) *
-                (1 + 0.08 * (skill(s.crew[i], 'Supply runner') - 1)) *
-                (town.buff('expedite', j.id) ? 1.45 : 1)
-              : 1)) /
-            Math.max(0.001, l),
-        )
-      d[k + 2] = q[0] - p[0]
-      d[k + 3] = q[1] - p[1]
-      p[0] += f * d[k + 2]
-      p[1] += f * d[k + 3]
-      d.set(p, k)
-      if (f === 1) j.route.shift()
+    if (!j) {
+      ai.walk(i, null, 0.178)
       return
     }
+    const k = i * 9
+    const speed =
+      (agent.hurt > t ? 0.21 : 0.48) *
+      (j.op === 'trade'
+        ? (j.motor ? 2 : 1) *
+          (1 + 0.08 * (skill(s.crew[i], 'Supply runner') - 1)) *
+          (town.buff('expedite', j.id) ? 1.45 : 1)
+        : 1)
+    if (ai.walk(i, j, speed)) return
     d.set(j.pos, k)
     d.fill(0, k + 2, k + 5)
     town.advance(i, j)
@@ -594,11 +536,9 @@ function step() {
       const next = sim.tick + 1
       evolve(s, sim, false, next)
     }
+    // The human controller moves every living survivor once, after combat.
+    for (let i = 0; i < sim.people; i++) sim.agents[i].busy = true
     sim.advance()
-    for (let i = 0; i < sim.people; i++) {
-      const p = s.care[i]?.pos || s.jobs[i]?.pos
-      if (p) sim.data.set(p, i * 9)
-    }
     waves()
     evolve(s, sim)
     work()

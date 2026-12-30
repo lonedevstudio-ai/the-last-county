@@ -56,9 +56,14 @@ section(
       'The same five browser slots retain progress, including interrupted work and journeys. An older shared inventory moves once to the first claimed site, or the chapel if there are no claims. The page pauses when hidden or closed. Sleep runs the whole simulation at 30× until dawn.',
     ),
     card(
+      '06 / Watch for danger',
+      'Settlement → Survivors shows current activity and known bases.',
+      'Each survivor remembers nearby bases they have seen or visited. A survivor who spots a zombie tries to go around it. If it closes in, the survivor runs towards a known refuge or breaks sight behind cover. Outdoor crews pause barricade work, repairs and defence installations. A red progress bar shows the work they will resume when safe. Couriers keep their loads unless killed.',
+    ),
+    card(
       'Quest controls',
       'B opens Settlement or goes back. Y opens VR adjustments.',
-      'Touch the stick and squeeze the grip to aim. Trigger selects the turquoise building and turns it gold. Release the stick and start a fresh grip near the map to move it. X recentres. A rings the bell. The watch displays time. Save the watch and both laser offsets on the alignment screen.',
+      'Point either hand at a building. The dot highlights the target. Hold it there for 0.6 seconds, touch the building or press the trigger to open its floating panel. Only a trigger press or touch activates panel controls. Options → VR building dwell turns automatic opening off. Lift your thumb off the stick and squeeze the grip near the map to move it. X recentres. A rings the bell. The watch displays time. Save the watch and both laser offsets on the alignment screen.',
     ),
   ],
 )

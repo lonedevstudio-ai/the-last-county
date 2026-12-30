@@ -181,6 +181,7 @@ const defaults = () => ({ side: 0, v: [0, 0, 0, 0, 0, 0] })
 const prefs = {
   speed: 1,
   vibration: true,
+  dwell: true,
   watch: defaults(),
   lasers: [neutral(), neutral()],
   ...read('alderwick-prefs'),
@@ -223,7 +224,7 @@ function start(level, key, save) {
   worker.onerror = () => notice('Unable to run the village simulation.', true)
   crowd = new Crowd(root, worker, report)
   scenario = structuredClone(save?.s.settings || prefs.scenario)
-  worker.postMessage({ start: true, level, buildings: B, save, settings: scenario })
+  worker.postMessage({ start: true, level, trees: board.trees, buildings: B, save, settings: scenario })
   pointer.home()
   hands.start()
   document.body.classList.remove('opening')
@@ -433,7 +434,7 @@ function health(i) {
   if (!s.hp[i]) return 'Deceased'
   const a = s.care[i]
   if (!a) return 'Clear'
-  if (!a.route) return 'Injured · claim a base'
+  if (!a.route) return 'Injured · no known base'
   if (!a.arrived) return 'Returning to base'
   return (
     (a.treating ? (a.treated ? 'In treatment' : 'Infected') : 'Quarantine') +
@@ -572,7 +573,15 @@ function renderMenu() {
       link('Zombie Difficulty', 'difficulty', 'Daily increases and maximums')
       link('Population growth', 'population', 'Housing, care, reproduction and ageing')
       link('Sound', 'sound', 'Volume controls and test bell')
-      add('VR adjustments', adjustments, 'Finger laser and wristwatch · Y in VR')
+      add('VR adjustments', adjustments, 'Aim dot and wristwatch · Y in VR')
+      add(
+        'VR building dwell   ·   ' + (prefs.dwell ? '0.6 seconds' : 'Off'),
+        () => {
+          prefs.dwell = !prefs.dwell
+          savePrefs()
+        },
+        'Trigger and direct touch are always available',
+      )
       link('How to play', 'guide')
       break
     case 'sound': {
@@ -658,12 +667,12 @@ function renderMenu() {
     case 'guide':
       h = 'Field guide'
       desc =
-        'Aim for a turquoise glow. Selected buildings turn gold.\nTap to scavenge or claim a building. Build a barricade to convert it.\nNearby walls join. Starter cache at Chapel 01. Begin with Construction, then Agriculture.\n\nVR   /   Touch the stick and squeeze grip for the finger laser.\nAim at a building or menu row. Press the index trigger to select.\nLeave the stick untouched and grip near the map to lift it.\nUse two grips to resize. Press B for supplies.\n\nA   Bell     B   Menu / back\nX   Recenter     Y   VR adjustments'
+        'Aim for a turquoise glow. Selected buildings turn gold.\nTap to scavenge or claim a building. Build a barricade to convert it.\nNearby walls join. Starter cache at Chapel 01. Begin with Construction, then Agriculture.\n\nVR   /   Point either dot at a building. Hold still to open it.\nPress trigger or touch to select. B goes back.\nLeave the stick untouched and grip near the map to lift it.\nUse two grips to resize. Press B for supplies.\n\nA   Bell     B   Menu / back\nX   Recenter     Y   VR adjustments'
       break
     case 'adjust':
       h = 'VR adjustments'
       desc = 'Choose what to adjust. The reference panel shows both hands and the watch.'
-      link('Finger laser', 'laser', 'Fingertip position, aim and roll', 'primary')
+      link('Finger laser', 'laser', 'Aim dot · fingertip position, angles and roll', 'primary')
       link('Wristwatch', 'watch', 'Wrist, position and angles')
       foot = 'B goes back. Y closes adjustments.'
       break
@@ -673,7 +682,7 @@ function renderMenu() {
       const values = beam ? lasers[side] : watch.v
       const step = beam ? (fine ? 1 : 5) : axis < 3 ? 2 : 5
       h = beam ? 'Finger laser' : 'Wristwatch'
-      desc = beam ? 'Preview the selected hand. Adjust with the other hand.' : 'Preview on your wrist in VR'
+      desc = beam ? 'Adjust the preview dot with your other hand.' : 'Preview on your wrist in VR'
       add((beam ? 'Hand' : 'Wrist') + '   ·   ' + ((beam ? side : watch.side) ? 'Right' : 'Left'), () => {
         if (beam) side = 1 - side
         else watch.side = 1 - watch.side
@@ -805,6 +814,7 @@ const vr = immersive(
     watch,
     setup: showSetup(),
     lasers: prefs.lasers,
+    dwell: prefs.dwell,
     live: !!s,
     xr: renderer.xr.isPresenting,
     time: gameTime.label,
@@ -822,7 +832,7 @@ const vr = immersive(
 const hands = controllers(scene, head, renderer, root, grab, index, bell, {
   map: () => !!s && !mode,
   vibrate: () => prefs.vibration,
-  recenter: vr.reset,
+  recenter: () => vr.reset(true),
   adjust: adjustments,
   back,
   frame: vr.frame,
@@ -1019,14 +1029,22 @@ function updateIndicators(frame) {
         y = (64 - previousPeople[i * 4 + 1]) * 0.003
       if (j.vehicle) block(x, y, 0.002, 0.011, 0.006, 0.004, 0x2b7184)
       block(x, y, 0.006, 0.004, 0.004, 0.004, j.cargo ? 0xffb22b : 0xcde9e8)
-    } else if (j.total && j.arrived) {
+    } else if (j.total && (j.arrived || j.evacuated)) {
       const b = B[j.id],
         x = (b.x - 96) * 0.003,
         y = (64 - b.y) * 0.003,
         z = 0.003 * (b.height + 4),
         t = Math.max(0.02, j.done / j.total)
       block(x, y, z, 0.021, 0.0026, 0.0001, 0x142932)
-      block(x - 0.01 * (1 - t), y, z + 0.0002, 0.02 * t, 0.0019, 0.0001, j.stalled ? 0xff6644 : 0xffd269)
+      block(
+        x - 0.01 * (1 - t),
+        y,
+        z + 0.0002,
+        0.02 * t,
+        0.0019,
+        0.0001,
+        j.evacuated || j.stalled ? 0xff6644 : 0xffd269,
+      )
     }
   }
   if (indicators.count) {

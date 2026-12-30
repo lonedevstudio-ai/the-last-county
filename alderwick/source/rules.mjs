@@ -39,6 +39,8 @@ export const cap = (q) =>
   )
 export const wallHP = (q) =>
   [0, 150, 350, 700, 1250][q.wall] + Object.keys(q.mods).reduce((n, k) => n + installations[k][2], 0)
+// Perimeter crews are on the exposed side, even during upgrades.
+export const perimeterJob = (j) => j?.op === 'wall' || j?.op === 'repair' || !!j?.op?.startsWith('fit:')
 export const protectedSite = (q) => q.wall && q.integrity > 0
 export const seats = (q) => (q.sector === 6 ? 3 + q.rank + q.bench[0] : 2 + q.rank)
 export const beds = (s) =>

@@ -156,7 +156,8 @@ for (const i of [0, 1]) {
   assert.equal(angles()[0], old[0])
   assert.equal(angles()[4], old[4])
   for (const j of [1, 2, 3]) assert(angles()[j] < old[j] - 1)
-  assert(!laser.visible)
+  assert(laser.visible)
+  assert(!laser.getObjectByProperty('type', 'Line'))
   const initial = sources[i].gripSpace.position.clone()
   sources[i].gripSpace.position.add(
     toRoof(board.buildings[3]).sub(h.tip.clone().applyMatrix4(hand.root.matrixWorld)),
@@ -222,7 +223,13 @@ for (const i of [0, 1]) {
   steps(4)
   const panel = scene.children.find((m) => m.geometry?.parameters.width === 0.4)
   assert(panel.visible && mark.visible)
-  const dest = panel.localToWorld(new V(0, 0.13, 0))
+  const dest = panel.localToWorld(
+    new V(
+      0,
+      0.4 * (0.5 - (panel.userData.rects[0][0] + panel.userData.rects[0][1]) / 2 / panel.userData.height),
+      0,
+    ),
+  )
   aimAt(i, dest, new V(0, 0, -1).transformDirection(panel.matrixWorld))
   trigger.value = 1
   steps(6)
@@ -258,5 +265,85 @@ for (const i of [0, 1]) {
   console.log(
     name,
     'laser, all roofs, finger hover/touch, near-only grip, tracking loss, row click, trigger, curls and 6-axis calibration passed.',
+  )
+}
+// Native Quest aim with a released grip and no editor or thumb gesture.
+for (const i of [0, 1]) {
+  const side = i ? 'Right' : 'Left',
+    source = sources[i]
+  frame.session.inputSources = [source]
+  const marker = scene.getObjectByName(side + ' aim dot')
+  const trigger = source.gamepad.buttons[0]
+  const panel = scene.getObjectByName('Alderwick hologram')
+  const height = board.root.position.y
+  board.root.position.y = 0.1
+  board.root.updateMatrixWorld()
+  const dest = toRoof(board.buildings[14 + i])
+  const aim = (source.targetRaySpace = {
+    position: dest.clone().addScaledVector(down, -0.25),
+    orientation: new Q().setFromUnitVectors(new V(0, 0, -1), down),
+  })
+  const n = opened
+  steps(6)
+  assert(marker.parent.visible && marker.userData.target === 14 + i)
+  assert.equal(opened, n)
+  step()
+  assert.equal(opened, n + 1)
+  assert.equal(selected, 14 + i)
+  g.mode = 'building'
+  g.id = selected
+  vr.reset()
+  vr.draw(
+    'Building',
+    'Unclaimed',
+    ['Scavenge', 'Take over', 'Close'].map((label) => ({ label, sub: '' })),
+    '',
+  )
+  step()
+  const stage = scene.getObjectByName('Map clearance')
+  assert(stage.position.y < 0)
+  assert.equal(board.root.position.y, 0.1)
+  scene.updateMatrixWorld(true)
+  const envelope = new T.Box3().setFromObject(board.town)
+  assert(envelope.max.y < panel.position.y - panel.scale.y * 0.2 - 0.039)
+  const [a, b] = panel.userData.rects[1]
+  const row = panel.localToWorld(new V(0, 0.4 * (0.5 - (a + b) / 2 / panel.userData.height), 0))
+  aim.position.copy(row).add(new V(0, 0, 0.26))
+  aim.orientation.identity()
+  const previous = chosen
+  steps(10)
+  assert.equal(chosen, previous, 'no dwell on commands')
+  assert.equal(marker.userData.target, 1)
+  trigger.value = 1
+  steps(3)
+  assert.equal(chosenRow, 1)
+  assert.equal(chosen, previous + 1)
+  trigger.value = 0
+  g.mode = ''
+  g.id = -1
+  vr.reset()
+  assert.equal(stage.position.y, 0)
+  aim.position.copy(dest).addScaledVector(down, -0.25)
+  aim.orientation.setFromUnitVectors(new V(0, 0, -1), down)
+  steps(10)
+  assert.equal(opened, n + 1, 'no automatic reopen')
+  aim.position.x += 2
+  step()
+  aim.position.x -= 2
+  g.dwell = false
+  steps(10)
+  assert.equal(opened, n + 1)
+  trigger.value = 1
+  step()
+  assert.equal(opened, n + 2)
+  trigger.value = 0
+  g.dwell = true
+  board.root.position.y = height
+  board.highlight(-1)
+  delete source.targetRaySpace
+  step()
+  console.log(
+    side,
+    'native dot, dwell latch, panel isolation, raised map clearance and trigger-only mode passed',
   )
 }

@@ -94,7 +94,13 @@ step()
 vr.draw('Settlement', 'Overview', [{ label: 'Stockpile', sub: 'Wood', style: 'primary' }], '')
 const panel = scene.children.find((m) => m.geometry?.parameters.width === 0.4)
 assert(panel.visible)
-const dest = panel.localToWorld(new V(0, 0.13, 0))
+const dest = panel.localToWorld(
+  new V(
+    0,
+    0.4 * (0.5 - (panel.userData.rects[0][0] + panel.userData.rects[0][1]) / 2 / panel.userData.height),
+    0,
+  ),
+)
 const tip = ctrl.hands[1].hand.indexTip(new V())
 right.gripSpace.position.add(dest.sub(tip))
 step()

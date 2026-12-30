@@ -148,10 +148,16 @@ function paintMap(c, camera, board, s, crowd, fort, light) {
   if (room) c.drawImage(atlas(room.geometry), 0, 0, W, H)
   if (s && crowd?.frames[crowd.slot]) {
     for (const j of s.jobs)
-      if (j?.arrived && j.total) {
+      if ((j?.arrived || j?.evacuated) && j.total) {
         const b = buildings[j.id]
         rect('#172429', b.x - 3.5, b.y - b.h * 0.55 - 1.8, 7, 0.75)
-        rect('#ffc05a', b.x - 3.5, b.y - b.h * 0.55 - 1.8, (7 * j.done) / j.total, 0.75)
+        rect(
+          j.evacuated ? '#ff6644' : '#ffc05a',
+          b.x - 3.5,
+          b.y - b.h * 0.55 - 1.8,
+          (7 * j.done) / j.total,
+          0.75,
+        )
       }
     for (const batch of [crowd.zombies, crowd.people]) {
       if (!batch.mesh.visible) continue

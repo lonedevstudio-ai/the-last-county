@@ -5,6 +5,7 @@ global.document = { createElement: () => ({ getContext: () => new Proxy({}, { ge
 const board = buildBoard(),
   B = board.buildings
 global.self = global
+Date.now = () => 13821
 let message, step
 global.postMessage = (m) => (message = m)
 global.setInterval = (fn) => (step = fn)
@@ -149,6 +150,14 @@ for (const manual of [false, true]) {
   if (manual) order(1, 'recover')
   else advance(51)
   assert(message.s.drops[0].assigned != null)
+  // A recovery crew should wait while the killer is standing on the load.
+  advance(80)
+  assert.equal(message.s.drops.length, 1)
+  run({ save: true })
+  const cleared = structuredClone(message.save)
+  cleared.data[45] = 179
+  cleared.data[46] = 28
+  start('Easy', cleared)
   advance(650)
   assert.equal(message.s.drops.length, 0)
   assert.equal(message.s.sites[7].local.Wood, 6)
@@ -160,6 +169,7 @@ const q = structuredClone(message.save)
 q.s.sites[5].owned = true
 q.s.sites[5].local.Medicine = 2
 q.s.sites[0].local.Medicine = 0
+q.s.crew[1].known = [5]
 q.s.hp[1] = 70
 q.s.care[1] = { infected: true }
 for (const a of q.agents) a.cool = 1e6

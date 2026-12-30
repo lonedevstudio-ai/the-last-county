@@ -1,113 +1,173 @@
 import * as T from './three.mjs'
 
 export const neutral = () => [0, 0, 0, 0, 0, 0]
-const degree = Math.PI / 180
-const zero = neutral()
+const zero = neutral(),
+  degree = Math.PI / 180
+const v = () => new T.Vector3()
 
-// The transform stays in fingertip space so a controller or map rotation never
-// changes the saved calibration. Local -Z points out through the fingertip.
+// One intersection drives the cursor, highlight, trigger and dwell. There is
+// no second ray on click and no visible segment from the controller.
 export function fingerLaser(scene, board, panel, side) {
-  const ray = new T.Raycaster(),
+  const ray = new T.Ray(),
     tipRotation = new T.Quaternion(),
-    aim = new T.Quaternion()
-  const turn = new T.Euler(0, 0, 0, 'YXZ'),
-    position = new T.Vector3()
-  const end = new T.Vector3(),
-    local = new T.Vector3(),
-    panelHits = []
-  const group = new T.Group()
+    turn = new T.Euler(0, 0, 0, 'YXZ')
+  const group = new T.Group(),
+    axis = new T.Object3D(),
+    marker = new T.Group()
   group.name = side + ' finger laser'
+  axis.name = 'Aim origin'
+  marker.name = side + ' aim dot'
+  group.add(axis, marker)
   scene.add(group)
-  function light(parent, geometry, opacity, order) {
-    const mesh = new T.Mesh(
+  function light(parent, geometry, color, opacity, order) {
+    const m = new T.Mesh(
       geometry,
       new T.MeshBasicMaterial({
+        color,
         transparent: true,
         opacity,
         depthWrite: false,
-        side: T.DoubleSide,
+        depthTest: false,
         toneMapped: false,
+        side: T.DoubleSide,
+        forceSinglePass: true,
       }),
     )
-    parent.add(mesh)
-    mesh.renderOrder = order
-    return mesh
+    parent.add(m)
+    m.renderOrder = order
+    return m
   }
-  const line = new T.Group()
-  group.add(line)
-  function tube(radius, opacity, order) {
-    const geo = new T.CylinderGeometry(radius, radius, 1, 8, 1, true)
-    geo.rotateX(-Math.PI / 2)
-    geo.translate(0, 0, -0.5)
-    return light(line, geo, opacity, order)
-  }
-  const glow = tube(0.00165, 0.13, 112),
-    core = tube(0.00072, 0.94, 113)
-  const emitter = light(group, new T.SphereGeometry(0.003, 10, 8), 1, 114)
-  const marker = new T.Group()
-  group.add(marker)
-  const dot = light(marker, new T.SphereGeometry(0.0016, 10, 8), 1, 115)
-  dot.material.color.setHex(0xffffff)
-  const ring = light(marker, new T.RingGeometry(0.0034, 0.0046, 24), 1, 115)
-  const tick = light(marker, new T.PlaneGeometry(0.0017, 0.0045), 1, 116)
-  tick.position.y = 0.0056
-  const row = light(panel, new T.PlaneGeometry(1, 1), 0.19, 111)
-  row.material.color.setHex(0x65ffdf)
+  const halo = light(marker, new T.CircleGeometry(0.0046, 32), 0x30fff2, 0.19, 121)
+  const disc = light(marker, new T.CircleGeometry(0.00265, 32), 0x051a25, 0.95, 122)
+  const core = light(marker, new T.CircleGeometry(0.00185, 32), 0x52fff2, 1, 123)
+  const arc = light(marker, new T.RingGeometry(0.00315, 0.0041, 48, 1, Math.PI * 0.5), 0xffdd88, 1, 124)
+  const notch = light(marker, new T.PlaneGeometry(0.001, 0.002), 0xffd487, 1, 125)
+  notch.position.y = 0.005
+  const row = light(panel, new T.PlaneGeometry(1, 1), 0x59ffec, 0.19, 115)
+  row.name = side + ' row hover'
+  const end = v(),
+    local = v(),
+    tip = v(),
+    nearest = v(),
+    nearTip = v(),
+    far = v(),
+    normal = v()
+  const last = board.buildings.at(-1).end
+  const buildingFace = (t) => t.mesh === board.town && t.vertex >= board.firstBuilding && t.vertex < last
+  const result = { target: -1, touch: false, near: false, hit: false }
   function hide() {
     group.visible = row.visible = false
   }
-  function point(hand, values = zero, index, rects, preview) {
-    const r = ray.ray
-    hand.indexFrame(r.origin, tipRotation)
-    r.origin.add(position.fromArray(values).multiplyScalar(0.001).applyQuaternion(tipRotation))
-    turn.set(values[3] * degree, values[4] * degree, values[5] * degree, 'YXZ')
-    aim.setFromEuler(turn).premultiply(tipRotation)
-    r.direction.set(0, 0, -1).applyQuaternion(aim).normalize()
+  function progress(ratio) {
+    arc.visible = ratio > 0
+    arc.geometry.setDrawRange(0, Math.min(48, Math.ceil(ratio * 48)) * 6)
+  }
+  function point(hand, values = zero, pose, index, rects, preview, eye, allowTouch) {
+    row.visible = false
+    progress(0)
+    hand.indexFrame(tip, tipRotation)
+    // Use the same native Quest aim as the original menu dot. Calibrated
+    // fingers (and sources with no targetRaySpace) use the saved tip frame.
+    if (pose && !preview && !values.some(Boolean)) {
+      ray.origin.copy(pose.position)
+      const q = pose.orientation
+      axis.quaternion.set(q.x, q.y, q.z, q.w).normalize()
+    } else {
+      ray.origin.copy(tip).add(local.fromArray(values).multiplyScalar(0.001).applyQuaternion(tipRotation))
+      turn.set(values[3] * degree, values[4] * degree, values[5] * degree, 'YXZ')
+      axis.quaternion.setFromEuler(turn).premultiply(tipRotation)
+    }
+    axis.position.copy(ray.origin)
+    ray.direction.set(0, 0, -1).applyQuaternion(axis.quaternion).normalize()
     let target = -1,
-      hit = false
+      hit = false,
+      touch = false,
+      near = false
     if (panel.visible) {
-      panelHits.length = 0
-      ray.intersectObject(panel, false, panelHits)
-      if (panelHits.length) {
-        hit = true
-        end.copy(panelHits[0].point)
-        panel.worldToLocal(local.copy(end))
-        const y = (0.5 - local.y / 0.4) * 1024
-        if (Math.abs(local.x) <= (0.4 * 479) / 1024) target = rects.findIndex(([a, b]) => y >= a && y <= b)
+      // Project both direct contact and remote pointing into the same
+      // texture coordinates, including the cropped height of short menus.
+      panel.worldToLocal(local.copy(tip))
+      if (allowTouch && Math.abs(local.x) < 0.2 && Math.abs(local.y) < 0.2 && Math.abs(local.z) < 0.021) {
+        touch = Math.abs(local.z) < 0.011
+        near = hit = true
+        local.z = 0
+        panel.localToWorld(end.copy(local))
+      } else {
+        local.copy(ray.origin)
+        panel.worldToLocal(local)
+        panel.worldToLocal(ray.at(1, far)).sub(local)
+        if (local.z >= 0 && far.z < -0.00001) {
+          const dist = -local.z / far.z
+          local.addScaledVector(far, dist)
+          if (Math.abs(local.x) <= 0.2 && Math.abs(local.y) <= 0.2) {
+            ray.at(dist, end)
+            hit = true
+          }
+        }
+      }
+      if (hit) {
+        const height = panel.userData.height
+        const y = (0.5 - local.y / 0.4) * height,
+          x = (0.5 + local.x / 0.4) * 1024
+        target = rects.findIndex(([a, b, left, right]) => y >= a && y <= b && x >= left && x <= right)
         if (target >= 0) {
-          const [a, b] = rects[target]
-          row.scale.set((0.4 * 958) / 1024, (0.4 * (b - a)) / 1024, 1)
-          row.position.set(0, 0.4 * (0.5 - (a + b) / 2048), 0.0004)
+          const [a, b, l, r] = rects[target]
+          row.position.set(0.4 * ((l + r) / 2048 - 0.5), 0.4 * (0.5 - (a + b) / (2 * height)), 0.0006)
+          row.scale.set((0.4 * (r - l)) / 1024, (0.4 * (b - a)) / height, 1)
           row.visible = true
         }
       }
     } else {
-      const triangle = index.trace(r, end)
-      hit = !!triangle
-      if (triangle?.mesh === board.town) {
-        const building = board.buildingAt(triangle.vertex)
-        if (building) {
-          target = building.id
+      const scale = board.root.scale.x
+      const close = allowTouch && index.closest(tip, Math.min(0.019, 0.016 * scale), nearTip, buildingFace)
+      const contact = close && nearTip.distanceTo(tip) < Math.min(0.007, 0.006 * scale)
+      if (contact) {
+        target = board.buildingAt(close.vertex).id
+        end.copy(nearTip)
+        near = hit = touch = true
+      } else {
+        let face = index.trace(ray, end)
+        hit = !!face
+        if (face && buildingFace(face)) target = board.buildingAt(face.vertex).id
+        // A few millimetres of tolerance around a footprint. Snap the dot
+        // itself to the actual wall, never select through trees or the board.
+        else if (face?.mesh === board.surface) {
+          const edge = index.closest(end, Math.min(0.005, 0.0035 * scale), nearest, buildingFace)
+          if (edge) {
+            target = board.buildingAt(edge.vertex).id
+            end.copy(nearest)
+          }
         }
+        if (close && target < 0) {
+          target = board.buildingAt(close.vertex).id
+          end.copy(nearTip)
+          hit = true
+        }
+        near = !!close
       }
     }
-    if (!hit) r.at(preview ? 0.28 : 1.1, end)
-    const color = target >= 0 ? 0xffbe55 : 0x43ffec
-    for (const m of [core, glow, ring, tick, emitter]) m.material.color.setHex(color)
+    if (!hit) ray.at(preview ? 0.29 : 0.5, end)
+    const tint = target >= 0 ? 0xffd674 : 0x4dfff1
+    halo.material.color.setHex(tint)
+    halo.material.opacity = hit ? 0.26 : 0.09
+    core.material.color.setHex(tint)
+    core.material.opacity = hit || preview ? 1 : 0.5
+    disc.material.opacity = hit ? 0.9 : 0.32
     group.visible = true
-    emitter.position.copy(r.origin)
-    emitter.visible = preview
-    emitter.material.depthTest = !preview
-    line.position.copy(r.origin)
-    line.quaternion.copy(aim)
-    const length = end.distanceTo(r.origin)
-    line.scale.z = length
-    marker.visible = hit || preview
-    marker.position.copy(end).addScaledVector(r.direction, -0.0016)
-    marker.quaternion.copy(aim)
-    marker.scale.setScalar(T.MathUtils.clamp(length * 2, 0.64, 1.7))
-    return target
+    marker.position.copy(end)
+    normal.subVectors(eye, end)
+    marker.scale.setScalar(T.MathUtils.clamp(normal.length() * 1.85, 0.58, 2.2) * (hit || preview ? 1 : 0.66))
+    marker.quaternion.setFromUnitVectors(forward, normal.normalize())
+    notch.visible = preview
+    if (preview) marker.rotateZ(values[5] * degree)
+    marker.userData.target = target
+    result.target = target
+    result.touch = touch
+    result.near = near
+    result.hit = hit
+    return result
   }
+  const forward = v().set(0, 0, 1)
   hide()
-  return { point, hide }
+  return { point, hide, progress }
 }

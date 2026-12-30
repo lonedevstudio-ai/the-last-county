@@ -17,6 +17,7 @@ import {
   reserved,
   wallHP,
   protectedSite,
+  perimeterJob,
   beds,
   population,
 } from './rules.mjs'
@@ -523,6 +524,7 @@ export function settlement(s, B, sim, near, { note, release, path, road }) {
       adult: true,
       uid: child?.uid ?? s.uid++,
       parents: child?.parents,
+      known: [id],
       born: atTime(s, sim.tick) - 18 * 365 * 1440,
       happiness: 70,
     }
@@ -618,7 +620,7 @@ export function settlement(s, B, sim, near, { note, release, path, road }) {
       a = sim.agents[i],
       c = s.crew[i]
     j.arrived = true
-    a.safe = !!protectedSite(q) || j.op === 'hide'
+    a.safe = (!!protectedSite(q) && !perimeterJob(j)) || j.op === 'hide'
     if (j.op === 'trade') return transport(i, j)
     if (j.op === 'clear') {
       // Resolve each indoor encounter during the timed sweep. Cleared rooms

@@ -10,16 +10,22 @@ For a first run, choose **New game → Easy**. Find Chapel 01 for your starter s
 
 In **Options**, use **Population growth** to change household requirements and **Zombie Difficulty** to change daily evolution. **Settlement → Population** and **Settlement → Outbreak** show their effects. The clock stops while the game is closed.
 
+## Survivor safety
+
+Each survivor learns the location of bases they see nearby or visit. They try to pass unseen, then run for a known refuge or nearby cover when threatened. **Settlement → Survivors** shows their activity and known bases. Explicit work orders still tell them where to go.
+
+Barricade builders, repair crews and workers installing perimeter defences are exposed even when the site has an intact wall. If a zombie approaches, they leave the job. The red bar marks saved progress. They return when the danger passes and reuse the reserved materials. Couriers keep their loads while retreating.
+
 ## Quest controllers
 
-Open the standard link in Quest Browser and select **Enter VR**. Touch the stick and squeeze the side grip for the finger laser. Use the index trigger to select a highlighted roof. To move the map, lift your thumb off the stick, reach the board, then squeeze the grip. Use both grips to resize.
+Open the standard link in Quest Browser and select **Enter VR**. Point either controller at a roof. The dot highlights the building and opens its floating panel after 0.6 seconds. Turn this off in **Options → VR building dwell**. Use the trigger or touch to select immediately. Menu actions always require a press or touch. To move the map, lift your thumb off the stick, reach the board, then squeeze the grip. Use both grips to resize.
 
 | Button | Action |
 | --- | --- |
 | A | Ring the bell |
 | B | Settlement menu or back |
 | X | Recenter the map |
-| Y | Adjust and save the watch and finger lasers |
+| Y | Adjust and save the watch and finger aim |
 
 ## Source and tests
 

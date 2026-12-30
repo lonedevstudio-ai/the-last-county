@@ -292,6 +292,7 @@ export function buildBoard() {
       }
     }
   }
+  const trees = []
   // Small silhouettes. All buildings, trunks and canopies share one draw call.
   for (let i = 0; i < 870; i++) {
     let x = rand() * W,
@@ -318,6 +319,7 @@ export function buildBoard() {
       h = 2.5 + r * 2,
       shade = [0x345b42, 0x426b48, 0x597942, 0x3b6445, 0x547440][i % 5]
     oval(x + 0.9, y + 1, r * 1.1, r * 0.88, '#29352355', 0.5)
+    trees.push([x, y])
     batch.cone(x, y, 0, 0.44, 2.6, 4, 0x664e36)
     batch.cone(x, y, 0.83, r, h * 0.84, 6, shade, i)
     if (i % 2 === 0) batch.cone(x, y, h * 0.4, r * 0.78, h * 0.7, 5, shade, i + 0.3)
@@ -360,7 +362,17 @@ export function buildBoard() {
     return buildings.find((b) => b.end > vertex)
   }
   const markers = buildingMarkers(root, town, buildings, firstBuilding)
-  return { root, surface, town, colliders: [surface, town], buildings, firstBuilding, buildingAt, ...markers }
+  return {
+    root,
+    surface,
+    town,
+    colliders: [surface, town],
+    trees,
+    buildings,
+    firstBuilding,
+    buildingAt,
+    ...markers,
+  }
 }
 
 // A single continuous curtain around each connected cluster.

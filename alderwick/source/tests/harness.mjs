@@ -2,7 +2,7 @@ import { buildBoard } from '../board.mjs'
 import { sectors } from '../economy.mjs'
 import assert from 'node:assert/strict'
 global.document = { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => {} }) }) }
-export const buildings = buildBoard().buildings
+export const { buildings, trees } = buildBoard()
 global.self = global
 export let m, step, enabled
 global.postMessage = (v) => (m = v)
@@ -16,7 +16,7 @@ global.clearInterval = () => {
 }
 await import('../worker.mjs')
 export const msg = (data) => onmessage({ data })
-export const start = (save, level = 'Easy') => msg({ start: true, active: true, level, save, buildings })
+export const start = (save, level = 'Easy') => msg({ start: true, active: true, level, save, buildings, trees })
 export const order = (id, op, more = {}) => msg({ command: { id, op, ...more } })
 export const read = () => {
   msg({ save: true })

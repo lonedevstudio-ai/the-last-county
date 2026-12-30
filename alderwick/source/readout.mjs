@@ -64,6 +64,6 @@ export function drawReadout(ctx, settings) {
   }
   box(38, 840, 948, 2, '#396769')
   label('Laser offsets start at the fingertip. Watch offsets start at the wrist.', 44, 892, 29, muted)
-  label('Touch the stick and squeeze grip to aim. Trigger selects.', 44, 943, 30, mint)
+  label('Aim the dot and press the trigger to select.', 44, 943, 30, mint)
   label('B   Settlement / back                  Y   Adjustments', 44, 992, 30, amber, 'left', true)
 }

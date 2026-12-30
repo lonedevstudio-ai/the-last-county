@@ -9,10 +9,12 @@ The default page uses WebGL 2 for 3D and immersive VR. If the browser cannot ini
 ## Simulation
 
 - `layout.mjs`, `sim.mjs`, `motion.mjs` and `worker.mjs` drive the road graph, agent simulation, combat, quarantine and save messages. The worker clock advances in 100 ms steps. Sleeping accelerates the same loop, with at most 30 ticks per callback.
+- `navigation.mjs` builds a reusable 2 m graph over a 0.5 m collision mask using the rendered village. Roads cost less to traverse. Houses block vision. Routes price exposure to observed threats and cross the river at bridges.
+- `behaviour.mjs` controls movement for all survivors, including couriers, builders, idle scouts and patients. Each remembers bases visited or seen within 16 m. Orders give a destination without adding it to personal refuge memory. Sight reaches 34 m and last sightings expire after 3.6 simulation seconds. Exposed perimeter workers check every tick and break off for approaches within 22 m. Other survivors check every 0.4 s and flee from approaches within 17 m. Immediate danger within 6.5 m also triggers flight. Recovery starts after 2.5 s without another alarm. Retreats retain the active job, progress, materials and cargo.
 - `economy.mjs` retains the original resource identifiers, difficulty presets, fortification research, time conversion and legacy data. `catalog.mjs` appends specialist definitions. Preserve numeric sector and recipe order when extending an existing save. Add a schema migration if any saved identifier changes.
 - `rules.mjs` manages migration, local inventory capacity, job prerequisites and staff skills. `town.mjs` schedules independent site queues, physically moves workers, dispatches cargo and advances upgrades. The town stock summary is derived. Never spend it. Input reservations live on the active job, shipments on a courier or a dropped load.
 - `chronicle.mjs` converts the shared clock into continuous game minutes, governs households, reserves beds and computes evolution from each zombie’s original statistics.
-- `management.mjs` builds the same menus for the phone, desktop and headset. `board.mjs` handles maps, perimeter meshes, facility interiors and highlighting. `crowd.mjs` handles instanced agents. `controls.mjs`, `xr.mjs`, `hands.mjs`, `laser.mjs`, `readout.mjs` and `surface.mjs` handle controller input and interaction.
+- `management.mjs` builds the same menus for the phone, desktop and headset. `board.mjs` handles maps, perimeter meshes, facility interiors and highlighting. `crowd.mjs` handles instanced agents. `controls.mjs`, `xr.mjs`, `hands.mjs`, `laser.mjs`, `hologram.mjs`, `readout.mjs` and `surface.mjs` handle controller input and interaction.
 
 ## Audio
 

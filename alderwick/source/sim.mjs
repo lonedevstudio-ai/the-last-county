@@ -76,7 +76,14 @@ export class VillageSim {
         const x = d[t * F] - d[j],
           y = d[t * F + 1] - d[j + 1],
           r = x * x + y * y
-        if (r < best) {
+        // A nearby noise or movement in their forward arc can alert a
+        // zombie. Neither bypasses solid walls.
+        if (!friendly && r > 36 && this.sight) {
+          const u = d[j + 2],
+            v = d[j + 3]
+          if (x * u + y * v < 0.24 * Math.sqrt(r * (u * u + v * v))) continue
+        }
+        if (r < best && (!this.sight || this.sight(d[j], d[j + 1], d[t * F], d[t * F + 1]))) {
           near = t
           best = r
         }
