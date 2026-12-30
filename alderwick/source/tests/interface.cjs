@@ -138,6 +138,34 @@ const { chromium } = require('playwright'),
     await click('Wake now')
     await p.waitForFunction(() => !window.state.sleeping)
     console.log('Outbreak and households, dawn load, sleep and wake OK')
+    await p.tap('#settings')
+    await click('Save & return')
+    await p.waitForSelector('#page.home')
+    const prior = await slot()
+    // Simulate a browser where WebGL cannot start. Re-open the very same
+    // campaign, on the same origin, using the automatic 2D rendering path.
+    await p.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+        return kind === 'webgl2' ? null : original.call(this, kind, ...args)
+      }
+    })
+    await p.reload()
+    await p.waitForSelector('#page.home')
+    assert.equal(await p.locator('#enter').innerText(), '2D map')
+    await click('Load game')
+    await click('Slot')
+    await click('Load game')
+    await p.waitForFunction((t) => window.tick > t, prior.tick)
+    assert.equal(await p.evaluate(() => state.settings.evolution.speed[0]), 6)
+    await p.waitForFunction(() => {
+      const canvas = document.querySelector('#view canvas')
+      return canvas.getContext('2d').getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data[3] > 0
+    })
+    await p.tap('#base')
+    await click('Logistics')
+    await ss('logistics')
+    console.log('Automatic Canvas fallback, village render, same-origin save load and mobile menu OK')
     assert.equal(errors.length, 0)
   } finally {
     await browser.close()

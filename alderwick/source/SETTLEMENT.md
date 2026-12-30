@@ -2,6 +2,10 @@
 
 The browser build is one self-contained HTML file. The handbook reads the same catalogue as the worker. To regenerate both from this directory, run `npm install` and `npm run bundle`. Serve the parent directory over HTTPS for immersive WebXR or use a local server for a desktop test. The game does not need npm or a network connection after loading.
 
+## Display modes
+
+The default page uses WebGL 2 for 3D and immersive VR. If the browser cannot initialise WebGL, `flat.mjs` projects the same village geometry and moving agents onto a 2D canvas. Open `?map=2d` to force the overhead map. Both modes use the same simulation, menus and local saves. Use the default page on a WebXR headset to enter VR.
+
 ## Simulation
 
 - `layout.mjs`, `sim.mjs`, `motion.mjs` and `worker.mjs` drive the road graph, agent simulation, combat, quarantine and save messages. The worker clock advances in 100 ms steps. Sleeping accelerates the same loop, with at most 30 ticks per callback.

@@ -19,12 +19,22 @@ const view = $('view'),
   scene = new T.Scene(),
   desktop = new T.OrthographicCamera(),
   head = new T.PerspectiveCamera(65, 1, 0.016, 12)
-const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' })
+import { makeRenderer } from './flat.mjs'
+const renderer = makeRenderer(params.get('map') === '2d')
 view.append(renderer.domElement)
-renderer.xr.enabled = true
-renderer.xr.setReferenceSpaceType('local')
-renderer.xr.setFramebufferScaleFactor(0.92)
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+if (renderer.flat) {
+  $('enter').textContent = '2D map'
+  $('enter').title = 'Canvas mode · WebGL is unavailable or switched off'
+} else {
+  renderer.xr.enabled = true
+  renderer.xr.setReferenceSpaceType('local')
+  renderer.xr.setFramebufferScaleFactor(0.92)
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+  renderer.domElement.addEventListener('webglcontextlost', () =>
+    notice('Graphics paused. If the map stays blank, reload with ?map=2d.', true),
+  )
+  renderer.domElement.addEventListener('webglcontextrestored', () => notice('Graphics restored.'))
+}
 scene.add(head, new T.HemisphereLight(0xf6fbff, 0x879daa, 1.9))
 const sun = new T.DirectionalLight(0xffebdc, 2.3)
 sun.position.set(-2, 4, 1)
@@ -788,8 +798,8 @@ function resize() {
   desktop.bottom = -desktop.top
   desktop.near = 0.01
   desktop.far = 5
-  desktop.position.set(0, -0.58, 1.12)
-  desktop.up.set(0, 0, 1)
+  desktop.position.set(0, renderer.flat ? 0 : -0.58, 1.12)
+  desktop.up.set(0, renderer.flat ? 1 : 0, renderer.flat ? 0 : 1)
   desktop.lookAt(0, 0, 0)
   desktop.updateProjectionMatrix()
   desktop.updateMatrixWorld()
@@ -802,6 +812,8 @@ function resize() {
 }
 new ResizeObserver(resize).observe(view)
 $('enter').onclick = async () => {
+  if (renderer.flat)
+    return notice('2D map active. For VR, open the standard link in a WebGL-capable headset browser.')
   if (!navigator.xr || !isSecureContext)
     return notice('Open this page over HTTPS in Quest Browser to enter VR.')
   let session
@@ -1003,5 +1015,7 @@ renderer.setAnimationLoop((now, frame) => {
   hpBars.visible = !!s && !detailed
   indicators.visible = !!s && !detailed
   if (fortMesh) fortMesh.visible = !detailed
-  renderer.render(scene, xr ? head : detailed ? inspectionCamera() : desktop)
+  const camera = xr ? head : detailed ? inspectionCamera() : desktop
+  if (renderer.flat) renderer.draw(camera, board, s, crowd, fortMesh, light)
+  else renderer.render(scene, camera)
 })
