@@ -18,7 +18,11 @@ const bundle = async (file, define = {}) =>
     })
   ).outputFiles[0].text
 const agent = await bundle('worker.mjs')
-const js = await bundle('main.mjs', { EMBEDDED_AGENT_CODE: JSON.stringify(agent) })
+const sounds = await bundle('synth.mjs')
+const js = await bundle('main.mjs', {
+  EMBEDDED_AGENT_CODE: JSON.stringify(agent),
+  EMBEDDED_SOUND_CODE: JSON.stringify(sounds),
+})
 const read = (p) => readFileSync(p, 'utf8')
 const licences = read('THREE-LICENSE.txt') + '\n' + read('RATINABOX-LICENSE.txt')
 writeFileSync(

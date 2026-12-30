@@ -4,7 +4,7 @@
   "scripts": {
     "test": "node --test tests/*.mjs",
     "bundle": "node build.mjs ../index.html && node handbook.mjs ../handbook.html",
-    "browser": "node tests/interface.cjs"
+    "browser": "node tests/interface.cjs && node tests/audio.cjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

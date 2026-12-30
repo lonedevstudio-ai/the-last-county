@@ -5,6 +5,7 @@ import { MapGrab, SurfaceIndex } from './surface.mjs'
 import { buildBoard } from './board.mjs'
 import { Crowd } from './crowd.mjs'
 import { controllers, pointerControls } from './controls.mjs'
+import { soundscape, volumes } from './sound.mjs'
 
 const $ = (id) => document.getElementById(id),
   params = new URLSearchParams(location.search)
@@ -57,15 +58,23 @@ const shadow = new T.Mesh(
 )
 shadow.position.set(0.006, 0, -0.027)
 board.root.add(shadow)
-function createWorker() {
-  let worker
-  if (typeof EMBEDDED_AGENT_CODE !== 'undefined') {
-    const url = URL.createObjectURL(new Blob([EMBEDDED_AGENT_CODE], { type: 'text/javascript' }))
-    worker = new Worker(url, { name: 'Alderwick AI' })
+function embedded(code, name) {
+  const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))
+  try {
+    return new Worker(url, { name })
+  } finally {
     URL.revokeObjectURL(url)
-  } else
-    worker = new Worker(new URL('./worker.mjs', import.meta.url), { type: 'module', name: 'Alderwick AI' })
-  return worker
+  }
+}
+function createWorker() {
+  return typeof EMBEDDED_AGENT_CODE !== 'undefined'
+    ? embedded(EMBEDDED_AGENT_CODE, 'Alderwick AI')
+    : new Worker(new URL('./worker.mjs', import.meta.url), { type: 'module', name: 'Alderwick AI' })
+}
+function createBank() {
+  return typeof EMBEDDED_SOUND_CODE !== 'undefined'
+    ? embedded(EMBEDDED_SOUND_CODE, 'Village sounds')
+    : new Worker(new URL('./synth.mjs', import.meta.url), { type: 'module', name: 'Village sounds' })
 }
 import {
   levels,
@@ -177,6 +186,13 @@ const prefs = {
   ...read('alderwick-prefs'),
 }
 prefs.scenario ??= scenarioDefaults()
+prefs.audio = { ...volumes, ...prefs.audio }
+const audio = soundscape(prefs.audio, B, createBank)
+// Unlock in the trusted event itself. Polled XR gamepad presses alone may
+// not grant autoplay permission once the immersive session has started.
+for (const event of ['pointerdown', 'touchend', 'click', 'keydown'])
+  document.addEventListener(event, audio.wake, { capture: true, passive: true })
+let running = false
 let scenario = structuredClone(prefs.scenario)
 watch = structuredClone(prefs.watch)
 let lasers = structuredClone(prefs.lasers),
@@ -195,6 +211,7 @@ function showSetup() {
 }
 function start(level, key, save) {
   if (!key) return go('load')
+  audio.wake()
   $('notice').hidden = true
   repeat = false
   worker = createWorker()
@@ -222,6 +239,7 @@ function report(d) {
     lastSave = storageError ? 'Save failed' : 'Saved on this device'
   }
   if (d.exiting && !storageError) return quit()
+  audio.update(d, gameTime.night)
   if (d.frame) bars(d.frame.people)
   if (!s.hp.some(Boolean) && !paused) {
     paused = true
@@ -298,14 +316,14 @@ function active() {
     ? renderer.xr.getSession()?.visibilityState !== 'visible'
     : document.hidden
   if (crowd) crowd.speed = prefs.speed
-  worker?.postMessage({
-    active:
-      !paused &&
-      !hidden &&
-      !setupPages.includes(mode) &&
-      !['pause', 'options', 'guide', 'difficulty', 'population'].includes(mode),
-    speed: prefs.speed,
-  })
+  running =
+    !!worker &&
+    !paused &&
+    !hidden &&
+    !setupPages.includes(mode) &&
+    !['pause', 'options', 'guide', 'difficulty', 'population', 'sound'].includes(mode)
+  worker?.postMessage({ active: running, speed: prefs.speed })
+  audio.enable(running, hidden, mode === 'sound')
   $('toggle').textContent = paused ? 'Resume' : 'Pause'
 }
 function toggle() {
@@ -314,7 +332,10 @@ function toggle() {
   renderMenu()
 }
 function bell() {
-  if (worker && !paused && !mode) worker.postMessage({ bell: true })
+  if (mode === 'sound') return audio.bell(true)
+  if (!running) return
+  worker.postMessage({ bell: true })
+  audio.bell()
 }
 $('ring').onclick = bell
 $('toggle').onclick = toggle
@@ -347,7 +368,7 @@ function back() {
   if (mode === 'delete') return go('slot')
   if (mode === 'slot') return go('load')
   if ((mode === 'overview' || mode === 'building') && mgr.back()) return
-  if (mode === 'difficulty' || mode === 'population') return go('options')
+  if (mode === 'difficulty' || mode === 'population' || mode === 'sound') return go('options')
   if (['options', 'guide'].includes(mode)) return go(worker ? 'pause' : 'home')
   if (mode === 'watch' || mode === 'laser') return go('adjust')
   if (mode === 'adjust') return go(adjustFrom)
@@ -355,6 +376,7 @@ function back() {
   go(worker ? '' : 'home')
 }
 function quit() {
+  audio.reset()
   worker.onmessage = null
   crowd.dispose()
   worker = crowd = s = null
@@ -549,9 +571,38 @@ function renderMenu() {
       })
       link('Zombie Difficulty', 'difficulty', 'Daily increases and maximums')
       link('Population growth', 'population', 'Housing, care, reproduction and ageing')
+      link('Sound', 'sound', 'Volume controls and test bell')
       add('VR adjustments', adjustments, 'Finger laser and wristwatch · Y in VR')
       link('How to play', 'guide')
       break
+    case 'sound': {
+      h = 'Sound'
+      desc = 'Tap a level to change it. 100% cycles to mute.'
+      const controls = {
+        master: 'Master volume',
+        effects: 'Bell and actions',
+        people: 'Survivor chatter',
+        zombies: 'Zombie sounds',
+        ambience: 'Village ambience',
+      }
+      for (const [k, label] of Object.entries(controls))
+        add(label + ' · ' + (prefs.audio[k] ? prefs.audio[k] + '%' : 'Muted'), () => {
+          prefs.audio[k] = (prefs.audio[k] + 25) % 125
+          audio.previewSound(k)
+          savePrefs()
+        })
+      add(
+        'Test bell',
+        () => {
+          audio.bell(true)
+          renderMenu()
+        },
+        'Preview only · no zombie lure',
+        'primary',
+      )
+      foot = !prefs.audio.effects && prefs.audio.master ? 'Bell and actions muted' : audio.status()
+      break
+    }
     case 'population':
     case 'difficulty': {
       const change = (obj, k, v) => {
@@ -839,6 +890,8 @@ renderer.xr.addEventListener('sessionstart', () => {
   shadow.visible = false
   renderer.xr.setFoveation(0.42)
   renderer.xr.getSession().addEventListener('visibilitychange', active)
+  renderer.xr.getSession().addEventListener('selectstart', audio.wake)
+  renderer.xr.getSession().addEventListener('squeezestart', audio.wake)
   active()
   board.root.visible = true
   scene.background = sky.clone()
@@ -1018,4 +1071,5 @@ renderer.setAnimationLoop((now, frame) => {
   const camera = xr ? head : detailed ? inspectionCamera() : desktop
   if (renderer.flat) renderer.draw(camera, board, s, crowd, fortMesh, light)
   else renderer.render(scene, camera)
+  audio.orient(root, camera, xr, now)
 })

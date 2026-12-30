@@ -14,6 +14,12 @@ The default page uses WebGL 2 for 3D and immersive VR. If the browser cannot ini
 - `chronicle.mjs` converts the shared clock into continuous game minutes, governs households, reserves beds and computes evolution from each zombie’s original statistics.
 - `management.mjs` builds the same menus for the phone, desktop and headset. `board.mjs` handles maps, perimeter meshes, facility interiors and highlighting. `crowd.mjs` handles instanced agents. `controls.mjs`, `xr.mjs`, `hands.mjs`, `laser.mjs`, `readout.mjs` and `surface.mjs` handle controller input and interaction.
 
+## Audio
+
+Select **Options → Sound** for saved volume levels and an isolated bell test. On the live map A or Ring bell triggers the chapel strike and the existing 18-second lure. Muting the sound does not change zombie behaviour.
+
+`synth.mjs` generates a bank of short, wordless sounds in a temporary worker after the first gesture. `sound.mjs` handles mixing, the resonant bell, and stereo placement relative to the camera and map. It reads the existing simulation snapshots. It never modifies them or uses the simulation's random number generator. No external sound assets are required.
+
 ## Checks
 
 Run `npm test` with Node 24. For a browser smoke test, build both files, run `npx playwright install chromium`, then run `npm run browser`. The browser check uses an isolated origin. It cannot read a player's saves. Automated controller tests use synthetic poses. Device-specific tracking accuracy and frame rate require a physical headset.

@@ -50,6 +50,7 @@ const ui = {
   hidePointers: vr.hidePointers,
   vibrate: () => false,
 }
+let bellHits = 0
 const ctrl = controllers(
   scene,
   new T.PerspectiveCamera(),
@@ -57,7 +58,7 @@ const ctrl = controllers(
   board.root,
   grab,
   new SurfaceIndex(board.root, board.colliders),
-  () => {},
+  () => bellHits++,
   ui,
 )
 const V = T.Vector3,
@@ -91,6 +92,15 @@ const press = (b) => {
   b.pressed = false
   step()
 }
+const A = right.gamepad.buttons[4]
+A.pressed = true
+steps(20)
+assert.equal(bellHits, 1, 'Holding A must not continuously retrigger the bell')
+A.pressed = false
+step()
+press(A)
+assert.equal(bellHits, 2, 'A second press must ring again')
+console.log('Right A rings once per squeeze and rearms on release')
 press(Y)
 assert.equal(g.mode, 'adjust')
 g.setup = { watch: g.watch, lasers: g.lasers, axis: 0, side: 1, mode: 'adjust' }
