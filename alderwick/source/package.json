@@ -1,0 +1,13 @@
+{
+  "name": "alderwick-settlement",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.mjs",
+    "bundle": "node build.mjs ../index.html && node handbook.mjs ../handbook.html",
+    "browser": "node tests/interface.cjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.62.1"
+  }
+}

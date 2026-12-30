@@ -1,0 +1,17 @@
+# Alderwick
+
+The browser build is one self-contained HTML file. The handbook reads the same catalogue as the worker. To regenerate both from this directory, run `npm install` and `npm run bundle`. Serve the parent directory over HTTPS for immersive WebXR or use a local server for a desktop test. The game does not need npm or a network connection after loading.
+
+## Simulation
+
+- `layout.mjs`, `sim.mjs`, `motion.mjs` and `worker.mjs` drive the road graph, agent simulation, combat, quarantine and save messages. The worker clock advances in 100 ms steps. Sleeping accelerates the same loop, with at most 30 ticks per callback.
+- `economy.mjs` retains the original resource identifiers, difficulty presets, fortification research, time conversion and legacy data. `catalog.mjs` appends specialist definitions. Preserve numeric sector and recipe order when extending an existing save. Add a schema migration if any saved identifier changes.
+- `rules.mjs` manages migration, local inventory capacity, job prerequisites and staff skills. `town.mjs` schedules independent site queues, physically moves workers, dispatches cargo and advances upgrades. The town stock summary is derived. Never spend it. Input reservations live on the active job, shipments on a courier or a dropped load.
+- `chronicle.mjs` converts the shared clock into continuous game minutes, governs households, reserves beds and computes evolution from each zombie’s original statistics.
+- `management.mjs` builds the same menus for the phone, desktop and headset. `board.mjs` handles maps, perimeter meshes, facility interiors and highlighting. `crowd.mjs` handles instanced agents. `controls.mjs`, `xr.mjs`, `hands.mjs`, `laser.mjs`, `readout.mjs` and `surface.mjs` handle controller input and interaction.
+
+## Checks
+
+Run `npm test` with Node 24. For a browser smoke test, build both files, run `npx playwright install chromium`, then run `npm run browser`. The browser check uses an isolated origin. It cannot read a player's saves. Automated controller tests use synthetic poses. Device-specific tracking accuracy and frame rate require a physical headset.
+
+The five original browser keys retain their names. Game progress stays in browser storage on that device and origin. The version 5 migration preserves claimed sites, existing inventory, cargo, job reservations, skills, equipment and population. Former shared stock goes to the first claimed building, falling back to the chapel. Existing oversized caches keep enough capacity for their contents. A browser that blocks or clears local storage cannot retain progress.
