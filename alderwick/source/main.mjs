@@ -586,7 +586,7 @@ function renderMenu() {
       break
     case 'sound': {
       h = 'Sound'
-      desc = 'Tap a level to change it. 100% cycles to mute.'
+      desc = 'Tap a level to change it. 100% cycles to mute.\nVoices play at full map zoom.'
       const controls = {
         master: 'Master volume',
         effects: 'Bell and actions',
@@ -1078,6 +1078,7 @@ let last = 0
 renderer.setAnimationLoop((now, frame) => {
   const xr = !!frame && renderer.xr.isPresenting
   if (xr) hands.xr(frame, now, (now - last) / 1000)
+  audio.setFullZoom(grab.fullyZoomed)
   root.visible = !(xr && setupPages.includes(mode))
   last = now
   lighting()

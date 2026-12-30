@@ -34,6 +34,10 @@ export class MapGrab {
   get count() {
     return +this.slots[0].held + +this.slots[1].held
   }
+  get fullyZoomed() {
+    // A rotated two-hand grab can lose a few bits when decomposing the matrix.
+    return this.root.scale.x >= this.max - 1e-6
+  }
   read() {
     this.root.updateWorldMatrix(true, false)
     this.world.copy(this.root.matrixWorld).decompose(this.pos, this.rot, this.scale)

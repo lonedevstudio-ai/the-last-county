@@ -54,6 +54,7 @@ export function soundscape(settings, buildings, createBank) {
     compressor,
     worker,
     active = false,
+    fullZoom = false,
     hidden = false,
     preview = false,
     failed = false
@@ -153,6 +154,18 @@ export function soundscape(settings, buildings, createBank) {
   function stopAll() {
     for (const v of playing) stop(v)
     reply = null
+  }
+  function setFullZoom(on) {
+    if (on === fullZoom) return
+    fullZoom = on
+    if (on) return
+    // Cancel the conversation, including any pending reply. Sound-menu
+    // previews have no map location and remain available at any zoom.
+    reply = null
+    delete next.chat
+    delete next.moan
+    for (const v of playing)
+      if (v.loc && (v.group === 'people' || v.group === 'zombies')) stop(v)
   }
   function channel(key, group, gain, loc, pan = 0) {
     const g = ctx.createGain(),
@@ -345,7 +358,7 @@ export function soundscape(settings, buildings, createBank) {
     lastTick = d.tick
     if (!active || !advancing || hidden || !ready() || ctx.state !== 'running' || !level('master')) return
     const t = ctx.currentTime
-    if (next.chat === undefined) next = { chat: t + 0.68, moan: t + 2.63, field: t + 1.35, work: 0, hit: 0 }
+    if (next.field === undefined) next = { field: t + 1.35, work: 0, hit: 0 }
     if (night !== isNight) next.field = t + 0.36
     night = isNight
     if (prev && t >= next.hit) {
@@ -362,8 +375,12 @@ export function soundscape(settings, buildings, createBank) {
       if (play(key, 'ambience', night ? 0.04 : 0.058, null, range(0.85, 1.1), range(-0.9, 0.9)))
         next.field = t + range(5, 12)
     }
-    conversation(t)
-    moan(t, d.count)
+    if (fullZoom) {
+      next.chat ??= t + 0.68
+      next.moan ??= t + 2.63
+      conversation(t)
+      moan(t, d.count)
+    }
     work(t)
   }
   function orient(root, camera, vr, now) {
@@ -401,5 +418,5 @@ export function soundscape(settings, buildings, createBank) {
       ? 'Bell only · reopen the game for ambience'
       : 'Stereo · levels saved on this device'
   }
-  return { wake, enable, reset, update, orient, previewSound, bell, status }
+  return { wake, enable, reset, setFullZoom, update, orient, previewSound, bell, status }
 }

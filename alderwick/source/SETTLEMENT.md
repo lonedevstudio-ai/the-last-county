@@ -20,6 +20,8 @@ The default page uses WebGL 2 for 3D and immersive VR. If the browser cannot ini
 
 Select **Options → Sound** for saved volume levels and an isolated bell test. On the live map A or Ring bell triggers the chapel strike and the existing 18-second lure. Muting the sound does not change zombie behaviour.
 
+Survivor conversations and zombie moans play only at maximum map zoom (260%). Zooming out fades active voices and cancels pending replies. Bell, work, combat and environmental sounds stay available at every scale. The Sound menu can preview each volume independently.
+
 `synth.mjs` generates a bank of short, wordless sounds in a temporary worker after the first gesture. `sound.mjs` handles mixing, the resonant bell, and stereo placement relative to the camera and map. It reads the existing simulation snapshots. It never modifies them or uses the simulation's random number generator. No external sound assets are required.
 
 ## Checks

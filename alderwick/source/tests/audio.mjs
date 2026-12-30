@@ -130,6 +130,7 @@ test('Night sounds, work, tracking, combat, silence and a bounded 300-zombie mix
       true,
     )
   }
+  audio.setFullZoom(true)
   sim(0)
   sim(1)
   sim(3.8, 95, 'scavenge')
@@ -147,6 +148,22 @@ test('Night sounds, work, tracking, combat, silence and a bounded 300-zombie mix
   board.rotation.z = Math.PI
   audio.orient(board, cam, true, 1100)
   assert(pans[events.indexOf('groan0')].value < 0)
+  const voice = (e) => /^(talk|groan)/.test(e)
+  const voices = () => events.filter(voice).length
+  audio.setFullZoom(false)
+  assert(sources.filter((s) => voice(s.buffer?.key)).every((s) => s.stopped))
+  assert(sources.filter((s) => !voice(s.buffer?.key)).every((s) => !s.stopped))
+  sim(15)
+  assert.equal(voices(), 3)
+  audio.setFullZoom(true)
+  sim(16)
+  sim(17)
+  assert.equal(voices(), 4)
+  audio.setFullZoom(false)
+  audio.setFullZoom(true)
+  sim(19)
+  assert.equal(voices(), 4, 'a queued reply cannot survive zooming out')
+  audio.setFullZoom(false)
   const before = events.length
   audio.enable(false, true)
   sim(30)

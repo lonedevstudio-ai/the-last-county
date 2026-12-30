@@ -78,14 +78,17 @@ test('both contact points, roll, handoff, tracking loss and scale clamp', () => 
     const c = pose(0.04, -0.1, 0.03, 0.4),
       d = pose(0.14, 0.21, 0.07, -0.3)
     g.move(c, d)
+    assert.equal(g.fullyZoomed, false)
     same(root.localToWorld(x.clone()), x.clone().applyMatrix4(a.clone().invert()).applyMatrix4(c))
     same(root.localToWorld(y.clone()), y.clone().applyMatrix4(b.clone().invert()).applyMatrix4(d))
     g.move(c, pose(2, 0.4, 0.7))
     near(root.scale.x, 2.6)
+    assert.equal(g.fullyZoomed, true)
     const before = root.matrixWorld.clone()
     g.release(first)
     g.move(first ? c : null, first ? null : pose(2, 0.4, 0.7))
     equivalent(root.matrixWorld, before)
+    assert.equal(g.fullyZoomed, true)
     g.move(null, null)
     assert.equal(g.count, 0)
   }
@@ -100,6 +103,9 @@ test('both contact points, roll, handoff, tracking loss and scale clamp', () => 
   assert(m.matrixWorld.elements.every(Number.isFinite))
   g.move(pose(0.17, 0, 0), pose(-0.17, 0, 0))
   near(m.scale.x, 1.7)
+  assert.equal(g.fullyZoomed, false)
+  m.scale.setScalar(g.max - 0.0001)
+  assert.equal(g.fullyZoomed, false)
 })
 test('hands keep index and grip independent, preserve positive instance winding', () => {
   for (const side of ['left', 'right']) {
