@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { WORLD } from '../config.js';
 import { terrainHeight } from './Noise.js';
 import { chunkKey, worldToChunk } from './VillageLayout.js';
-import { countyBuildings, countyProps, countyTrees } from './CountyLayout.js';
+import { countyBuildings, countyProps, countyTrees, roadPieces } from './CountyLayout.js';
 import { createBuilding, createProp } from './BuildingFactory.js';
 import { texturedMaterial } from './TextureAtlas.js';
 
@@ -23,6 +23,7 @@ export class ChunkManager {
     this.village = countyBuildings();
     this.props = countyProps();
     this.trees = countyTrees();
+    this.roads = roadPieces();
     this.vegetation = 1;
     this.furniture = [];
   }
@@ -96,14 +97,12 @@ export class ChunkManager {
     ground.position.set(ox, 0, oz);
     group.add(ground);
 
-    if (cx === 0 || cz === 0 || cx === 2 || cz === -2 || cx === -4 || cz === 3) {
-      const road = new THREE.Mesh(
-        new THREE.PlaneGeometry(cx === 0 || cx === 2 || cx === -4 ? 6.2 : size, cx === 0 || cx === 2 || cx === -4 ? size : 6.2),
-        texturedMaterial('tarmac', 2, 8)
-      );
-      road.rotation.x = -Math.PI / 2;
-      road.position.set(cx === 0 || cx === 2 || cx === -4 ? cx * size + size * 0.5 : ox, 0.04, cz === 0 || cz === -2 || cz === 3 ? cz * size + size * 0.5 : oz);
-      group.add(road);
+    for (const piece of this.roads) {
+      const mx = (piece.ax + piece.bx) * 0.5;
+      const mz = (piece.az + piece.bz) * 0.5;
+      const [rx, rz] = worldToChunk(mx, mz);
+      if (rx !== cx || rz !== cz) continue;
+      group.add(makeRoad(piece));
     }
 
     const chunkDoors = [];
@@ -185,6 +184,23 @@ function makeTree(x, z, scale) {
   crown.position.y = 2.3 * scale;
   g.add(trunk, crown);
   return g;
+}
+
+function makeRoad(piece) {
+  const dx = piece.bx - piece.ax;
+  const dz = piece.bz - piece.az;
+  const len = Math.hypot(dx, dz) + 0.4;
+  const mx = (piece.ax + piece.bx) * 0.5;
+  const mz = (piece.az + piece.bz) * 0.5;
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(piece.width, len),
+    texturedMaterial('tarmac', 1, Math.max(1, len / 6))
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.rotateY(Math.atan2(dx, dz));
+  mesh.position.set(mx, terrainHeight(mx, mz) + 0.045, mz);
+  mesh.userData.road = piece.road;
+  return mesh;
 }
 
 function makeMarking(x, z) {

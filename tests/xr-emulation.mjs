@@ -525,13 +525,82 @@ state = await page.evaluate(() => window.__LAST_COUNTY__.xrState());
 check('Y pause', state.pause && state.vrMenu, JSON.stringify({ pause: state.pause, vrMenu: state.vrMenu }));
 await page.screenshot({ path: resolve(outDir, 'xr-pause-menu.png') });
 await page.evaluate(() => window.__XR_DEVICE__.controllers.left.updateButtonValue('y-button', 0));
+await new Promise((r) => setTimeout(r, 200));
+await page.evaluate(() => window.__XR_DEVICE__.controllers.left.updateButtonValue('y-button', 1));
+await new Promise((r) => setTimeout(r, 200));
+await page.evaluate(() => window.__XR_DEVICE__.controllers.left.updateButtonValue('y-button', 0));
+
+await page.evaluate(() => {
+  const game = window.__LAST_COUNTY__.game;
+  game.pause.setOpen(false);
+  game.vrMenu.setVisible(false);
+  game.locomotion.crouching = false;
+  game.locomotion.sprinting = false;
+  game.locomotion.moveSpeed = 18;
+  game.locomotion.sprintSpeed = 18;
+  game.locomotion.crouchSpeed = 18;
+});
+
+async function walkTo(x, z) {
+  const started = Date.now();
+  while (Date.now() - started < 35000) {
+    const step = await page.evaluate((tx, tz) => {
+      const game = window.__LAST_COUNTY__.game;
+      const pos = game.player.rig.position;
+      const dx = tx - pos.x;
+      const dz = tz - pos.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 10) {
+        window.__XR_DEVICE__.controllers.left.updateAxes('thumbstick', 0, 0);
+        return { dist, x: pos.x, z: pos.z, chunks: game.world.chunks.stats().loaded };
+      }
+      game.locomotion.yaw = Math.atan2(-dx, -dz);
+      window.__XR_DEVICE__.controllers.left.updateAxes('thumbstick', 0, -1);
+      return { dist, x: pos.x, z: pos.z, chunks: game.world.chunks.stats().loaded };
+    }, x, z);
+    if (step.dist < 10) return step;
+    await new Promise((r) => setTimeout(r, 80));
+  }
+  return page.evaluate((tx, tz) => {
+    const pos = window.__LAST_COUNTY__.game.player.rig.position;
+    window.__XR_DEVICE__.controllers.left.updateAxes('thumbstick', 0, 0);
+    return {
+      dist: Math.hypot(tx - pos.x, tz - pos.z),
+      x: pos.x,
+      z: pos.z,
+      chunks: window.__LAST_COUNTY__.game.world.chunks.stats().loaded
+    };
+  }, x, z);
+}
+
+const routes = [
+  { name: 'harrow-street', points: [[0, -28]] },
+  { name: 'ashford', points: [[0, 0], [120, -88], [200, -150]] },
+  { name: 'wold-newton', points: [[0, 0], [-160, 150], [-300, 260], [-400, 340]] },
+  { name: 'north-farm', points: [[0, 0], [-70, -190], [-180, -400]] }
+];
+const reached = [];
+for (const route of routes) {
+  let last = null;
+  for (const [x, z] of route.points) last = await walkTo(x, z);
+  reached.push({ name: route.name, ...last });
+}
+const mapWalk = {
+  courtyardVisible: await page.evaluate(() => window.__LAST_COUNTY__.game.world.courtyard.visible),
+  reached
+};
+check('courtyard hidden', mapWalk.courtyardVisible === false, 'test courtyard still visible in the county');
+for (const stop of mapWalk.reached) {
+  check(`walk ${stop.name}`, stop.dist < 14 && stop.chunks > 0, JSON.stringify(stop));
+}
+await page.screenshot({ path: resolve(outDir, 'xr-map-walk.png') });
 
 const versionText = await page.$eval('#build-version', (el) => el.textContent);
-check('on-screen version', /2026\.12\.29-xr2/.test(versionText), versionText);
+check('on-screen version', /2026\.12\.29-map1/.test(versionText), versionText);
 
 await browser.close();
 
-const result = { errors, failures, grabbed, combat, versionText, state };
+const result = { errors, failures, grabbed, combat, mapWalk, versionText, state };
 writeFileSync(resolve(outDir, 'xr-emulation-result.json'), JSON.stringify(result, null, 2));
 console.log(JSON.stringify(result, null, 2));
 if (errors.length || failures.length) process.exit(1);

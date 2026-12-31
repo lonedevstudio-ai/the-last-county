@@ -56,7 +56,7 @@ export class WorldManager {
   setMode(mode) {
     this.mode = mode;
     const open = mode === 'village' || mode === 'county';
-    this.courtyard.visible = true;
+    this.courtyard.visible = !open;
     this.chunks.setEnabled(open);
     this.navigation.village = open;
     if (open) this.placeYard(-72, 16);
